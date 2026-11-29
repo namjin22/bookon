@@ -19,7 +19,7 @@ public class LoanDAO {
     public enum ReturnStatus { RETURNED, ALREADY_RETURNED, NOT_FOUND, FAILED }
     public record ReturnResult(ReturnStatus status, int lateDays) {}
 
-    // Keep these four statements in sync with sql/03_loan_return.sql.
+    // Keep every SQL statement in this class identical to sql/03_loan_return.sql (10 statements; see docs/hitl/db.md).
     private static final String DECREMENT_STOCK = """
             UPDATE TBL_BOOK SET AVAIL_QTY = AVAIL_QTY - 1
             WHERE BOOK_ID = ? AND USE_YN = 'Y' AND AVAIL_QTY > 0

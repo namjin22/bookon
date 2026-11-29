@@ -29,13 +29,16 @@
 7. AI가 만든 코드는 직접 실행해서 확인한 뒤 커밋하고, 확인 기록은 `docs/hitl/`에 남긴다.
 8. 깨진 상태로 push 하지 않는다. 자기 화면·기능이 실행되는지 확인하고 올린다.
 
-## 로컬 환경 세팅
+## 로컬 환경 세팅 (실행·시연 순서)
 
-1. Oracle 11g XE를 설치한다. 각자 자기 PC의 DB를 쓴다.
+1. Oracle 11g XE를 설치한다. 각자 자기 PC의 DB를 쓴다. (서비스 `OracleServiceXE`와 리스너가 실행 중이어야 한다.)
 2. `sql/`의 스크립트를 순서대로 실행한다: `00_create_user.sql`(system 계정) → `01_create_tables.sql` → `02_sample_data.sql`
    - `02_sample_data.sql`은 UTF-8 파일이다. cmd에서 `sqlplus`를 켜기 전에 같은 창에서 `set NLS_LANG=KOREAN_KOREA.AL32UTF8`을 먼저 입력한 뒤 `bookon`으로 접속해 `@sql/02_sample_data.sql`을 실행해야 한글이 깨지지 않는다.
-3. `src/main/java/db.properties.example`을 `db.properties`로 복사하고 접속 정보를 넣는다. (커밋하지 않는다)
-4. Eclipse에서 이 레포를 가져온다. (프로젝트 뼈대가 올라오면 안내를 추가한다)
+   - `02`는 데이터를 지우고 다시 넣으므로 `01` 없이 다시 실행해도 된다. 날짜가 오늘 기준으로 들어가므로 **시연 직전에 다시 실행**한다. 끝나면 도서 18, 학생 8, 대출 11(미반납 7, 연체 2)이어야 한다.
+3. `src/main/java/db.properties.example`을 같은 폴더에 `db.properties`로 복사하고 `db.url`, `db.user`, `db.password`, `db.driver` 값을 넣는다. (커밋하지 않는다. 비밀번호는 README·발표자료·캡처에 쓰지 않는다.)
+4. Eclipse에서 이 레포를 가져온다. (File → Import → Git → Projects from Git, 이미 클론했다면 Existing Projects into Workspace) 프로젝트 설정(`.project`, `.classpath`, `.settings`)과 `WEB-INF/lib`의 jar(ojdbc6, Jakarta JSTL)는 레포에 들어 있다.
+5. Servers 탭에서 Tomcat v10.1 서버를 만들고 프로젝트를 올린 뒤 Run on Server로 실행한다. Oracle XE가 8080 포트를 쓰는 PC에서는 Tomcat HTTP 포트를 8081로 바꾼다.
+6. 브라우저에서 `http://localhost:8081/bookon/`(포트가 8080이면 8080)을 연다. `index.jsp`가 `/main`(대시보드)으로 이동한다.
 
 DB 접속 주소: `jdbc:oracle:thin:@localhost:1521:XE`
 
