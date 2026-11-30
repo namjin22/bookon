@@ -37,7 +37,7 @@ Oracle에서 빈 출판사가 NULL로 반환돼 도서 수정 테스트가 NullP
 
 ## 팀 DB v2 통합 실행 — 2026-11-16
 
-공식 팀 01·02 SQL로 초기화한 로컬 격리 Oracle 11g XE에서 실제 Tomcat 10.1과 팀 JSP를 사용했다. 아래는 Codex가 브라우저 폼과 동일한 HTTP 요청을 보내고 응답을 저장한 검증 결과다. DB 담당의 SQL 하네스와 별개다.
+공식 팀 01·02 SQL로 초기화한 로컬 격리 Oracle 11g XE에서 실제 Tomcat 10.1과 팀 JSP를 사용했다. 실행 PC는 Windows 호스트명 `BOOK-ADMMMUUQNP`인 별도 개발 PC이며, 현재 작업 PC에는 Oracle XE가 설치되어 있지 않다. 아래는 Codex가 브라우저 폼과 동일한 HTTP 요청을 보내고 응답을 저장한 검증 결과다. DB 담당의 SQL 하네스와 별개다.
 
 | 순서 | 실행 | 결과 |
 |---|---|---|
