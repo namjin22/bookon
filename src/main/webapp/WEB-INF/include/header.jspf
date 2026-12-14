@@ -1,9 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%-- 공통 헤더. 포함하는 JSP에서 <c:set var="activeMenu" value="home|book|student|loan"/>을 먼저 지정한다. --%>
+<%-- 로고: "Book On"의 O 자리에 켜진 스위치 (img/logo.svg와 같은 모양) --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <header class="header"><div class="header-inner">
-<a class="logo" href="${ctx}/main"><span class="logo-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>도서 대출 관리</a>
+<a class="brand" href="${ctx}/main" aria-label="Book On 홈"><span class="brand-mark" aria-hidden="true">Book<span class="on"><span class="brand-switch"></span>n</span></span><span class="brand-sub" aria-hidden="true">도서 대출 관리</span></a>
 <nav class="nav" aria-label="주 메뉴">
 <a class="nav-link ${activeMenu == 'home' ? 'active' : ''}" href="${ctx}/main"${activeMenu == 'home' ? ' aria-current="page"' : ''}>홈</a>
 <a class="nav-link ${activeMenu == 'book' ? 'active' : ''}" href="${ctx}/book/list"${activeMenu == 'book' ? ' aria-current="page"' : ''}>도서</a>

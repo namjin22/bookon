@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Book On 아이콘: 켜진 스위치 = "On" -->
+  <rect width="32" height="32" rx="7" fill="#1f5d47"/>
+  <rect x="5" y="10" width="22" height="12" rx="6" fill="#f7f5f0"/>
+  <circle cx="21" cy="16" r="4" fill="#d9932b"/>
+</svg>

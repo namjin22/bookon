@@ -1,0 +1,2 @@
+<%@ page pageEncoding="UTF-8" %>
+<footer class="footer"><div class="footer-inner"><span>Book On · 도서 대출 관리</span><span>응용프로그래밍 개발 팀 프로젝트</span></div></footer>

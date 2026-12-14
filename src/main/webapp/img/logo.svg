@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" role="img" aria-label="Book On">
+  <!-- Book On 로고: "On"의 O 자리에 켜진 스위치. 발표 자료·README용 (화면 헤더는 HTML로 같은 모양을 그린다) -->
+  <text x="0" y="40" font-family="Malgun Gothic, Noto Sans KR, Arial, sans-serif" font-size="38" font-weight="700" fill="#1d2621" letter-spacing="-1">Book</text>
+  <rect x="106" y="15" width="44" height="26" rx="13" fill="#1f5d47"/>
+  <circle cx="137" cy="28" r="9" fill="#f7f5f0"/>
+  <circle cx="137" cy="28" r="3.2" fill="#d9932b"/>
+  <text x="154" y="40" font-family="Malgun Gothic, Noto Sans KR, Arial, sans-serif" font-size="38" font-weight="700" fill="#1f5d47" letter-spacing="-1">n</text>
+</svg>

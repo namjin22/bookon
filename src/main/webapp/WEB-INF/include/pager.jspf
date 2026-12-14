@@ -1,0 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- 페이지 번호. 포함하는 JSP에서 pagerAction(목록 서블릿 URL)을 먼저 지정한다. 검색어와 대출 상태는 유지한다. --%>
+<c:if test="${pager.totalPages > 1}">
+<form class="pager" action="${ctx}${pagerAction}" method="get" aria-label="페이지 이동">
+<c:if test="${not empty param.keyword}"><input type="hidden" name="keyword" value="<c:out value="${param.keyword}"/>"></c:if>
+<c:if test="${not empty statusFilter}"><input type="hidden" name="status" value="<c:out value="${statusFilter}"/>"></c:if>
+<button type="submit" name="page" value="${pager.page - 1}"${pager.page == 1 ? ' disabled' : ''} aria-label="이전 페이지">‹</button>
+<c:if test="${pager.startPage > 1}"><button type="submit" name="page" value="1">1</button><c:if test="${pager.startPage > 2}"><span class="text-muted">…</span></c:if></c:if>
+<c:forEach begin="${pager.startPage}" end="${pager.endPage}" var="n"><button type="submit" name="page" value="${n}"${n == pager.page ? ' aria-current="page"' : ''}>${n}</button></c:forEach>
+<c:if test="${pager.endPage < pager.totalPages}"><c:if test="${pager.endPage < pager.totalPages - 1}"><span class="text-muted">…</span></c:if><button type="submit" name="page" value="${pager.totalPages}">${pager.totalPages}</button></c:if>
+<button type="submit" name="page" value="${pager.page + 1}"${pager.page == pager.totalPages ? ' disabled' : ''} aria-label="다음 페이지">›</button>
+</form>
+</c:if>

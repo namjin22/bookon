@@ -4,7 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     setupConfirmButtons();
     setupFormValidation();
     setupPhoneFormat();
-    setupStudentPicker();
+    setupSelectFilters();
+    setupStudentHint();
 });
 
 function getToday() {
@@ -132,30 +133,19 @@ function setupPhoneFormat() {
     });
 }
 
-// 대출 등록: 대출 번호나 이름으로 학생 목록을 좁히고, 고른 학생이 지금 빌릴 수 있는지 미리 알려 준다.
-// 최종 판단은 서버가 다시 한다 (contract §8-2).
-function setupStudentPicker() {
-    const select = document.getElementById("studentId");
-    const hint = document.getElementById("studentId-hint");
-    const filter = document.getElementById("studentFilter");
-    if (!select) return;
-
-    function showHint() {
-        if (!hint) return;
-        const option = select.options[select.selectedIndex];
-        const state = option ? option.dataset.state : "";
-        hint.className = "field-hint" + (state === "ok" ? " hint-ok" : state === "limit" ? " hint-warn" : state ? " hint-danger" : "");
-        hint.textContent = state ? option.dataset.note : "";
-    }
-
-    if (filter) {
-        const counter = document.getElementById("studentFilter-count");
+// 대출 등록: 검색 칸(data-filter-for="select id")에 입력하면 해당 select의 목록을 좁힌다.
+// 하나만 남으면 바로 고른다. option의 data-search에 검색 대상 문자열을 넣어 둔다.
+function setupSelectFilters() {
+    document.querySelectorAll("[data-filter-for]").forEach(function (filter) {
+        const select = document.getElementById(filter.dataset.filterFor);
+        const counter = document.getElementById(filter.id + "-count");
+        if (!select) return;
         filter.addEventListener("input", function () {
             const keyword = filter.value.trim().toLowerCase();
-            let matches = [];
+            const matches = [];
             Array.prototype.forEach.call(select.options, function (option) {
                 if (!option.value) return;
-                const hit = keyword === "" || option.dataset.search.indexOf(keyword) >= 0;
+                const hit = keyword === "" || (option.dataset.search || option.text.toLowerCase()).indexOf(keyword) >= 0;
                 option.hidden = !hit;
                 option.disabled = !hit;
                 if (hit) matches.push(option);
@@ -167,12 +157,25 @@ function setupStudentPicker() {
                 select.value = "";
                 select.dispatchEvent(new Event("change"));
             }
-            if (counter) counter.textContent = keyword === "" ? "" : (matches.length ? matches.length + "명 찾음" : "일치하는 학생이 없습니다");
+            if (counter) counter.textContent = keyword === "" ? "" : (matches.length ? matches.length + "건 일치" : "일치하는 항목이 없습니다");
         });
         filter.addEventListener("keydown", function (event) {
             if (event.key === "Enter") { event.preventDefault(); select.focus(); }
         });
+    });
+}
+
+// 고른 학생이 지금 빌릴 수 있는지 select 아래에 보여 준다. 최종 판단은 서버가 다시 한다 (contract §8-2).
+function setupStudentHint() {
+    const select = document.getElementById("studentId");
+    const hint = document.getElementById("studentId-hint");
+    if (!select || !hint) return;
+    function show() {
+        const option = select.options[select.selectedIndex];
+        const state = option ? option.dataset.state : "";
+        hint.className = "field-hint" + (state === "ok" ? " hint-ok" : state === "limit" ? " hint-warn" : state ? " hint-danger" : "");
+        hint.textContent = state ? option.dataset.note : "";
     }
-    select.addEventListener("change", showHint);
-    showHint();
+    select.addEventListener("change", show);
+    show();
 }
