@@ -53,13 +53,16 @@ sql/                  DB 스크립트 (1번)
 src/main/java/        Java: model, dao, servlet, filter, util (3번)
 src/main/webapp/      JSP, css, js, WEB-INF/lib (2번)
 docs/                 계약, HITL 기록, 발표·제출 자료 (팀장)
-web-demo/             Vercel 체험 데모 (정적, 화면 CSS·JS·이미지는 src/main/webapp 원본을 빌드 때 복사)
-vercel.json           Vercel 빌드 설정 (web-demo)
+web/                  온라인 버전 화면과 서버 코드 (Vercel + Postgres, 화면 CSS·JS·이미지는 src/main/webapp 원본을 빌드 때 복사)
+api/                  Vercel 함수 입구 (web/server 를 부른다)
+package.json          온라인 버전 Node 의존성 (pg)
+vercel.json           Vercel 빌드·배포 설정
 ```
 
-## 체험 데모 (Vercel)
+## 온라인 버전 (Vercel)
 
-**https://bookon-gamma.vercel.app/**
+- 공개 화면: **https://bookon-gamma.vercel.app/** — 도서관 현황과 도서 찾기 (읽기 전용)
+- 관리자: **https://bookon-gamma.vercel.app/admin/** — 로그인 후 도서·학생·대출 관리
 
-Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 브라우저 안에서 흉내 내는 정적 데모를 따로 올린다. 데이터는 방문자 브라우저에만 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.
-자세한 구조와 배포 방법은 [web-demo/README.md](web-demo/README.md).
+Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 Vercel 함수(Node)와 Postgres(Neon)로 옮긴 온라인 버전을 따로 올린다. 입력한 데이터는 서버 DB에 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.
+구조, 처음 설정(DB 연결, 관리자 비밀번호), 로컬 실행은 [web/README.md](web/README.md).
