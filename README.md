@@ -34,6 +34,7 @@
 1. Oracle 11g XE를 설치한다. 각자 자기 PC의 DB를 쓴다. (서비스 `OracleServiceXE`와 리스너가 실행 중이어야 한다.)
 2. `sql/`의 스크립트를 순서대로 실행한다: `00_create_user.sql`(system 계정) → `01_create_tables.sql` → `02_sample_data.sql`
    - `02_sample_data.sql`은 UTF-8 파일이다. cmd에서 `sqlplus`를 켜기 전에 같은 창에서 `set NLS_LANG=KOREAN_KOREA.AL32UTF8`을 먼저 입력한 뒤 `bookon`으로 접속해 `@sql/02_sample_data.sql`을 실행해야 한글이 깨지지 않는다.
+   - v3(대출 번호)부터 `TBL_STUDENT`의 학번 컬럼이 대출 번호(`CARD_NO`)로 바뀌었다. 예전 DB를 쓰던 PC는 `01`부터 다시 실행한다.
    - `02`는 데이터를 지우고 다시 넣으므로 `01` 없이 다시 실행해도 된다. 날짜가 오늘 기준으로 들어가므로 **시연 직전에 다시 실행**한다. 끝나면 도서 18, 학생 8, 대출 11(미반납 7, 연체 2)이어야 한다.
 3. `src/main/java/db.properties.example`을 같은 폴더에 `db.properties`로 복사하고 `db.url`, `db.user`, `db.password`, `db.driver` 값을 넣는다. (커밋하지 않는다. 비밀번호는 README·발표자료·캡처에 쓰지 않는다.)
 4. Eclipse에서 이 레포를 가져온다. (File → Import → Git → Projects from Git, 이미 클론했다면 Existing Projects into Workspace) 프로젝트 설정(`.project`, `.classpath`, `.settings`)과 `WEB-INF/lib`의 jar(ojdbc6, Jakarta JSTL)는 레포에 들어 있다.

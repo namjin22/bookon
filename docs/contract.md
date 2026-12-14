@@ -18,11 +18,11 @@
 | `/book/form` | GET | `id`(수정일 때만) | request: `book`(수정일 때만) |
 | `/book/save` | POST | `bookId`(수정일 때만), `title`, `author`, `publisher`, `totalQty` | 성공: redirect `/book/list?msg=saved` 또는 `updated` / 실패: form.jsp로 forward + `errors`, `book`, `totalQtyInput` |
 | `/book/delete` | POST | `bookId` | redirect `/book/list?msg=deleted` |
-| `/student/list` | GET | `keyword` | request: `students` |
+| `/student/list` | GET | `keyword`(이름 또는 대출 번호) | request: `students` |
 | `/student/form` | GET | `id`(수정일 때만) | request: `student`(수정일 때만) |
-| `/student/save` | POST | `studentId`(수정일 때만), `studentNo`, `studentName`, `phone` | 도서와 같은 방식 |
+| `/student/save` | POST | `studentId`(수정일 때만), `studentName`, `phone` | 성공: redirect `/student/list?msg=saved&cardNo=부여된 대출 번호` 또는 `msg=updated` / 실패: 도서와 같은 방식 |
 | `/student/delete` | POST | `studentId` | redirect `/student/list?msg=deleted` |
-| `/loan/list` | GET | `keyword`, `status`(`ALL`/`UNRETURNED`/`OVERDUE`/`RETURNED`) | request: `loans`, `activeStudents`, `availableBooks` |
+| `/loan/list` | GET | `keyword`(도서명·학생 이름·대출 번호), `status`(`ALL`/`UNRETURNED`/`OVERDUE`/`RETURNED`) | request: `loans`, `activeStudents`, `availableBooks` |
 | `/loan/borrow` | POST | `studentId`, `bookId`, `dueDate`(yyyy-MM-dd) | 성공: redirect `/loan/list?msg=borrowed` / 실패: forward + `error` |
 | `/loan/return` | POST | `loanId` | redirect `/loan/list?msg=returned` 또는 `alreadyReturned` |
 
@@ -35,8 +35,8 @@
 ## 4. 모델 필드 (camelCase)
 
 - `Book`: bookId, title, author, publisher, totalQty, availQty, useYn, regDate
-- `Student`: studentId, studentNo, studentName, phone, useYn, regDate
-- `Loan`: loanId, studentId, bookId, loanDate, dueDate, returnYn, returnDate + 조인용 studentName, bookTitle, studentNo, overdue(boolean)
+- `Student`: studentId, cardNo, studentName, phone, useYn, regDate
+- `Loan`: loanId, studentId, bookId, loanDate, dueDate, returnYn, returnDate + 조인용 studentName, bookTitle, cardNo, overdue(boolean), overdueDays(int)
 
 날짜 필드는 `java.sql.Date`다.
 
@@ -57,7 +57,7 @@
 | 저자 | 필수, 100자 이하 |
 | 출판사 | 선택, 100자 이하 |
 | 보유 권수 | 1~999 정수 |
-| 학번 | 필수, 숫자 4~10자리 (DB 10자) |
+| 대출 번호 | 입력받지 않음. 서버가 부여 (§9) |
 | 학생 이름 | 필수, 30자 이하 |
 | 연락처 | 선택, 13자 이하, `010-1234-5678` 형식 |
 | 반납 예정일 | 필수, 오늘 이후(오늘 포함) |
@@ -98,3 +98,20 @@
 - 코드는 한 번 정해지면 바뀌지 않는다. 수정 화면에서는 읽기 전용으로만 보여준다.
 - 모델: `Book.bookId`, `Loan.bookId`는 `String`. `/book/save` 입력에 `kdc`(등록일 때만, 숫자 3자리 필수) 추가, 오류는 `errors.kdc`. 도서 코드를 받는 파라미터(`bookId`, `id`)는 `[0-9]{3}-[0-9]{3}` 형식만 받는다. JSP에서 수정 모드 판단은 `not empty book.bookId`.
 - 샘플 데이터의 분류번호는 AI가 준 값을 그대로 믿지 말고 국립중앙도서관 등 서지 정보로 직접 확인한다. (HITL 기록 대상)
+
+## 9. v3 대출 번호 (2026-12-14) — 위 내용과 다르면 이 절이 우선한다
+
+학생을 **학번 + 이름** 대신 **대출 번호 + 이름**으로 구분한다. 학번(`STUDENT_NO`, `studentNo`)은 없앤다.
+
+- 대출 번호 = 학생마다 하나씩 주는 고유 번호. 형식 `YYYY-NNNN` = **등록연도-순번**. 예: `2026-0007`.
+  - 순번은 `STUDENT_ID`(= `SEQ_STUDENT` 값)를 4자리 이상으로 0을 채운 값이다. 9999를 넘으면 자릿수가 늘어난다(최대 6자리).
+  - 시퀀스 값은 다시 나오지 않으므로 동시에 등록해도 겹치지 않고, 삭제(`USE_YN='N'`)한 학생의 번호도 재사용하지 않는다.
+- DB: `TBL_STUDENT.CARD_NO VARCHAR2(11) NOT NULL`, `UQ_STUDENT_CARD_NO UNIQUE`, `CK_STUDENT_CARD_NO CHECK (REGEXP_LIKE(CARD_NO, '^[0-9]{4}-[0-9]{4,6}$'))`.
+- 등록: 사용자는 대출 번호를 입력하지 않는다. `StudentDAO.insert`가 `SEQ_STUDENT.NEXTVAL`과 DB의 올해(`TO_CHAR(SYSDATE,'YYYY')`)로 번호를 만들어 저장하고 돌려준다. 성공하면 `/student/list?msg=saved&cardNo=...`로 이동해 부여된 번호를 안내한다.
+- 수정: 대출 번호는 바뀌지 않는다. 수정 화면은 읽기 전용으로만 보여준다. `/student/save`는 `studentNo`를 받지 않는다.
+- 같은 이름의 학생이 있어도 대출 번호로 구분되므로 이름 중복은 막지 않는다.
+- 검색: 학생 목록은 이름 또는 대출 번호(일부 포함), 대출 목록은 도서명·학생 이름·대출 번호로 찾는다.
+- 화면 표기: 학생은 항상 `대출 번호 + 이름` 순서로 보여준다. (예: `2026-0007 윤서준`)
+- 용어: "대출 번호"는 학생의 번호(`CARD_NO`)만 뜻한다. 대출 한 건의 키(`LOAN_ID`)는 화면에 보이지 않으며, 문구에서는 "대출 기록"이라고 쓴다.
+- `Loan.overdueDays`(int): 미반납 연체 건의 연체일수(`TRUNC(SYSDATE) - DUE_DATE`), 아니면 0. 목록의 연체 뱃지("연체 3일")에 쓴다.
+- 기존 DB에는 컬럼이 없으므로 `01_create_tables.sql` → `02_sample_data.sql`을 다시 실행한다.

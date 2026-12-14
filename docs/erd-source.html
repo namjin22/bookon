@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- docs/erd.png 원본. 수정 후 Chrome으로 1900x1120 캡처:
+     chrome --headless=new --hide-scrollbars --window-size=1900,1120 --screenshot=docs/erd.png docs/erd-source.html -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>BookOn ERD (v3)</title>
+<style>
+body{margin:0;width:1900px;height:1120px;background:white;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#1b2333;position:relative}
+h1{position:absolute;top:10px;left:0;right:0;margin:0;text-align:center;font-size:44px;font-weight:700}
+.table{position:absolute;top:152px;width:536px;border:3px solid #1b2333;background:#fffdf8}
+.table h2{margin:0;height:64px;line-height:64px;background:#1b2333;color:white;text-align:center;font-size:29px;font-weight:600}
+.row{position:relative;height:64px;line-height:64px;border-top:1.5px solid #c9cdd4;font-size:24px}
+.row .key{position:absolute;left:12px;width:44px;color:#2f5be0;font-weight:700;font-size:22px}
+.row .name{position:absolute;left:62px}
+.row .type{position:absolute;right:12px;color:#5b6474;font-size:21px}
+.row.bold .name{font-weight:700}
+.v2{background:#fbe5bf}
+.v3{background:#d8e6ff}
+.label{position:absolute;color:#2f5be0;font-size:27px;font-weight:700}
+svg{position:absolute;top:0;left:0}
+.notes{position:absolute;top:745px;left:62px;right:30px;font-size:22.5px;line-height:49.5px}
+.notes h3{margin:0;font-size:26px;font-weight:700;line-height:44px}
+.notes p{margin:0}
+.legend2{color:#a46a00}.legend3{color:#2f5be0}
+</style>
+</head>
+<body>
+<h1>BookOn ERD (v3) &nbsp;-&nbsp; Oracle 11g XE</h1>
+
+<svg width="1900" height="760"><g fill="none" stroke="#2f5be0" stroke-width="4">
+<path d="M597 250 H637 V315 H677"/>
+<path d="M1213 379 H1265 V250 H1316"/>
+</g></svg>
+<span class="label" style="left:608px;top:206px">1</span>
+<span class="label" style="left:643px;top:272px">N</span>
+<span class="label" style="left:1224px;top:336px">N</span>
+<span class="label" style="left:1282px;top:206px">1</span>
+
+<div class="table" style="left:60px">
+<h2>TBL_STUDENT</h2>
+<div class="row bold"><span class="key">PK</span><span class="name">STUDENT_ID</span><span class="type">NUMBER(6)</span></div>
+<div class="row bold v3"><span class="key">UQ</span><span class="name">CARD_NO</span><span class="type">VARCHAR2(11) &nbsp;YYYY-NNNN (v3)</span></div>
+<div class="row"><span class="name">STUDENT_NAME</span><span class="type">VARCHAR2(30 CHAR)</span></div>
+<div class="row"><span class="name">PHONE</span><span class="type">VARCHAR2(13 CHAR)</span></div>
+<div class="row"><span class="name">USE_YN</span><span class="type">CHAR(1) &nbsp;Y/N</span></div>
+<div class="row"><span class="name">REG_DATE</span><span class="type">DATE</span></div>
+<div class="row v2"><span class="name">PENALTY_END_DATE</span><span class="type">DATE &nbsp;(v2)</span></div>
+</div>
+
+<div class="table" style="left:677px">
+<h2>TBL_LOAN</h2>
+<div class="row bold"><span class="key">PK</span><span class="name">LOAN_ID</span><span class="type">NUMBER(8)</span></div>
+<div class="row bold"><span class="key">FK</span><span class="name">STUDENT_ID</span><span class="type">NUMBER(6)</span></div>
+<div class="row bold v2"><span class="key">FK</span><span class="name">BOOK_ID</span><span class="type">VARCHAR2(7) &nbsp;(v2)</span></div>
+<div class="row"><span class="name">LOAN_DATE</span><span class="type">DATE</span></div>
+<div class="row"><span class="name">DUE_DATE</span><span class="type">DATE</span></div>
+<div class="row"><span class="name">RETURN_YN</span><span class="type">CHAR(1) &nbsp;Y/N</span></div>
+<div class="row"><span class="name">RETURN_DATE</span><span class="type">DATE</span></div>
+</div>
+
+<div class="table" style="left:1316px">
+<h2>TBL_BOOK</h2>
+<div class="row bold v2"><span class="key">PK</span><span class="name">BOOK_ID</span><span class="type">VARCHAR2(7) &nbsp;NNN-NNN (v2)</span></div>
+<div class="row"><span class="name">TITLE</span><span class="type">VARCHAR2(300 CHAR)</span></div>
+<div class="row"><span class="name">AUTHOR</span><span class="type">VARCHAR2(100 CHAR)</span></div>
+<div class="row"><span class="name">PUBLISHER</span><span class="type">VARCHAR2(100 CHAR)</span></div>
+<div class="row"><span class="name">TOTAL_QTY</span><span class="type">NUMBER(3)</span></div>
+<div class="row"><span class="name">AVAIL_QTY</span><span class="type">NUMBER(3)</span></div>
+<div class="row"><span class="name">USE_YN</span><span class="type">CHAR(1) &nbsp;Y/N</span></div>
+<div class="row"><span class="name">REG_DATE</span><span class="type">DATE</span></div>
+</div>
+
+<div class="notes">
+<h3>규칙 · 제약</h3>
+<p>- PK / FK / UNIQUE(CARD_NO) / CHECK: CARD_NO ^[0-9]{4}-[0-9]{4,6}$, BOOK_ID ^[0-9]{3}-[0-9]{3}$, AVAIL_QTY 0~TOTAL_QTY, Y/N 값, 반납 여부·반납일 일치</p>
+<p>- 대출 번호(CARD_NO) = 등록연도-순번 (순번 = STUDENT_ID를 4자리 이상 0으로 채움). 등록할 때 부여, 바꾸지 않음. 학생 = 대출 번호 + 이름</p>
+<p>- 삭제는 USE_YN='N' (이력 보존). &nbsp;AVAIL_QTY는 대출 · 반납과 같은 트랜잭션에서 조건부 UPDATE로 갱신</p>
+<p>- 연체: RETURN_YN='N' AND DUE_DATE &lt; TRUNC(SYSDATE). &nbsp; PENALTY_END_DATE = 다시 대출할 수 있는 첫날 (오늘보다 뒤면 대출 정지)</p>
+<p>- 시퀀스: SEQ_STUDENT, SEQ_LOAN &nbsp;(도서 코드 = 분류번호 3자리 + 같은 분류 일련번호 3자리)</p>
+<p><span class="legend2">노란 칸 = 2차(v2)에서 바뀐 부분</span> &nbsp;·&nbsp; <span class="legend3">파란 칸 = 3차(v3)에서 바뀐 부분 (학번 STUDENT_NO → 대출 번호 CARD_NO)</span></p>
+</div>
+</body>
+</html>
