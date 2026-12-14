@@ -6,6 +6,7 @@
 <title>Book On · 학교 도서실 대출 관리</title>
 <meta name="description" content="Book On은 학교 도서실의 도서·학생·대출·반납을 관리하는 웹 애플리케이션입니다. 응용프로그래밍 개발 2학기 팀 프로젝트.">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/pretendard.css">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/web.css">
 <script src="/intro.js" defer></script>
@@ -26,7 +27,7 @@
 <section class="hero"><div class="intro-inner hero-inner">
   <div class="hero-text">
     <p class="eyebrow">응용프로그래밍 개발 2학기 팀 프로젝트</p>
-    <h1 class="hero-title">학교 도서실 대출을<br>한 화면에서</h1>
+    <h1 class="hero-title">학교 도서실 대출을<br><em>한 화면에서</em></h1>
     <p class="hero-lead">Book On은 도서실의 책, 학생, 대출과 반납을 관리하는 웹 애플리케이션입니다. 학생마다 대출 번호를 주고, 빌려 주기 전에 대출할 수 있는 학생인지 먼저 확인합니다.</p>
     <div class="hero-actions">
       <a class="button button-primary" href="/library/">도서관 둘러보기</a>
@@ -60,22 +61,22 @@
 <section class="intro-section" aria-labelledby="features-title"><div class="intro-inner">
   <h2 class="section-title" id="features-title">하는 일</h2>
   <div class="feature-grid">
-    <article class="feature">
+    <article class="feature" data-kdc="8">
       <h3>도서</h3>
       <p>한국십진분류(KDC) 3자리를 넣으면 같은 분류 안에서 일련번호를 붙여 도서 코드를 만듭니다. <span class="code">813</span> → <span class="code">813-001</span></p>
       <p class="feature-sub">도서명·저자·도서 코드로 찾고, 대출 중인 책은 삭제할 수 없습니다.</p>
     </article>
-    <article class="feature">
+    <article class="feature" data-kdc="5">
       <h3>학생과 대출 번호</h3>
       <p>학번 대신 대출 번호를 씁니다. 등록하면 <span class="card-no">2026-0031</span>처럼 등록연도와 순번으로 자동으로 정해집니다.</p>
       <p class="feature-sub">대출 번호나 이름으로 찾고, 미반납 대출이 있는 학생은 삭제할 수 없습니다.</p>
     </article>
-    <article class="feature">
+    <article class="feature" data-kdc="3">
       <h3>대출과 반납</h3>
       <p>한 사람이 최대 3권까지 빌립니다. 반납 예정일은 1주·2주·3주 버튼으로 고르고, 반납하면 재고가 바로 돌아옵니다.</p>
       <p class="feature-sub">전체·대출 중·연체·반납으로 나눠 보고, 15건씩 페이지를 넘깁니다.</p>
     </article>
-    <article class="feature">
+    <article class="feature" data-kdc="9">
       <h3>연체와 대출 정지</h3>
       <p>늦게 반납하면 늦은 날수만큼 대출이 정지됩니다. 이미 정지 중이면 끝나는 날에 이어 붙입니다.</p>
       <p class="feature-sub">예: 12월 14일에 11일 늦게 반납 → 12월 25일부터 다시 대출 가능</p>

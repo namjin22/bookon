@@ -27,7 +27,7 @@ const api = createHandler({ db: await localDatabase(), adminPassword, secureCook
 // vercel.json 의 headers 와 같은 보안 헤더
 const vercel = JSON.parse(await readFile(join(here, "..", "vercel.json"), "utf8"));
 const headers = vercel.headers.find((h) => h.source === "/(.*)").headers;
-const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png" };
+const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 
 createServer(async (req, res) => {
     for (const { key, value } of headers) res.setHeader(key, value);

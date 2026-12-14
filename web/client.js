@@ -23,6 +23,22 @@
     }
     const fmt = function (n) { return Number(n).toLocaleString("ko-KR"); };
 
+    // ---------- 분야 (한국십진분류 주류: 도서 코드 첫 자리) ----------
+    const KDC = ["총류", "철학", "종교", "사회과학", "자연과학", "기술과학", "예술", "언어", "문학", "역사"];
+    const kdcOf = function (bookId) { return String(bookId).charAt(0); };
+    // 도서 코드 + 분야 색 띠 + 분야 이름
+    function bookCodeHtml(bookId) {
+        const k = kdcOf(bookId);
+        return '<span class="book-code"><span class="spine" data-kdc="' + esc(k) + '" aria-hidden="true"></span><span><span class="code">' + esc(bookId) + '</span><span class="cell-sub">' + esc(KDC[k] || "") + "</span></span></span>";
+    }
+    // 보유 권수만큼 작은 책등: 채워진 것이 대출 가능, 빈 것이 대출 중 (숫자는 옆에 그대로 쓴다)
+    function copiesHtml(b) {
+        if (b.totalQty > 6) return "";
+        let html = '<span class="copies" aria-hidden="true">';
+        for (let i = 0; i < b.totalQty; i++) html += i < b.availQty ? '<i class="in"></i>' : "<i></i>";
+        return html + "</span>";
+    }
+
     // ---------- 서버 ----------
     function ApiError(status, message, data) { this.status = status; this.message = message; this.data = data || {}; }
     async function api(method, path, body) {
@@ -150,46 +166,74 @@
     function heading(title, action) {
         return '<div class="page-heading"><h1 class="page-title">' + title + "</h1>" + (action ? '<div class="page-actions">' + action + "</div>" : "") + "</div>";
     }
-    function searchForm(routePath, label, placeholder, keyword, hidden) {
-        return '<form class="search-form" data-route="' + routePath + '" role="search">' + (hidden || "")
+    // keep: 검색해도 유지할 다른 조건 (예: { status: "OVERDUE" }, { cls: "8" }). 초기화는 검색어만 지운다.
+    function searchForm(routePath, label, placeholder, keyword, keep) {
+        keep = keep || {};
+        const kept = Object.keys(keep).filter(function (k) { return keep[k]; });
+        const resetQuery = new URLSearchParams(kept.map(function (k) { return [k, keep[k]]; })).toString();
+        return '<form class="search-form" data-route="' + routePath + '" role="search">'
+            + kept.map(function (k) { return '<input type="hidden" name="' + k + '" value="' + esc(keep[k]) + '">'; }).join("")
             + '<label class="sr-only" for="keyword">' + label + '</label><input class="search-input" id="keyword" name="keyword" type="search" maxlength="100" placeholder="' + placeholder + '" value="' + esc(keyword) + '">'
             + '<button class="button button-secondary" type="submit">검색</button>'
-            + (keyword ? '<a class="button button-ghost" href="#' + routePath + (hidden ? "?status=" + hidden.match(/value="([A-Z]+)"/)[1] : "") + '">초기화</a>' : "") + "</form>";
+            + (keyword ? '<a class="button button-ghost" href="#' + routePath + (resetQuery ? "?" + resetQuery : "") + '">초기화</a>' : "") + "</form>";
+    }
+    // 분야 고르기: 검색어는 유지하고 분야만 바꾼다
+    function categoryChips(data) {
+        const button = function (value, label) {
+            const on = (data.cls || "") === value;
+            return '<button class="cat-chip" type="submit" name="cls" value="' + value + '"' + (value ? ' data-kdc="' + value + '"' : "") + ' aria-pressed="' + on + '">' + label + "</button>";
+        };
+        return '<form class="cat-chips" data-route="/books" role="group" aria-label="분야">'
+            + (data.keyword ? '<input type="hidden" name="keyword" value="' + esc(data.keyword) + '">' : "")
+            + button("", "전체") + KDC.map(function (name, i) { return button(String(i), name); }).join("") + "</form>";
     }
     function summaryHtml(s, linked) {
-        const item = function (href, label, value, extra) {
+        const item = function (href, label, value, extra, more) {
             const tag = href ? "a" : "div";
-            return "<" + tag + ' class="summary-item' + (extra || "") + '"' + (href ? ' href="' + href + '"' : "") + '><div class="summary-label">' + label + '</div><div class="summary-value">' + fmt(value) + "<small>권</small></div></" + tag + ">";
+            return "<" + tag + ' class="summary-item' + (extra || "") + '"' + (href ? ' href="' + href + '"' : "") + '><div class="summary-label">' + label + '</div><div class="summary-value">' + fmt(value) + "<small>권</small></div>" + (more || "") + "</" + tag + ">";
         };
-        return '<div class="summary">' + item("#/books", "보유 도서", s.totalQty) + item("#/books", "대출 가능", s.availQty)
-            + item(linked ? "#/loans?status=UNRETURNED" : "", "대출 중", s.loaned) + item(linked ? "#/loans?status=OVERDUE" : "", "연체", s.overdue, s.overdue > 0 ? " alert" : "") + "</div>";
+        const rate = s.totalQty > 0 ? Math.round(s.availQty / s.totalQty * 100) : 0;
+        return '<div class="summary">' + item("#/books", "보유 도서", s.totalQty, "", '<div class="summary-note">' + "책장에 있는 모든 책</div>")
+            + item("#/books", "대출 가능", s.availQty, " summary-avail", '<progress class="summary-meter" max="' + s.totalQty + '" value="' + s.availQty + '" aria-label="대출 가능 비율 ' + rate + '%"></progress><div class="summary-note">' + rate + "% 서가에 있음</div>")
+            + item(linked ? "#/loans?status=UNRETURNED" : "", "대출 중", s.loaned, "", '<div class="summary-note">반납 기다리는 책</div>')
+            + item(linked ? "#/loans?status=OVERDUE" : "", "연체", s.overdue, s.overdue > 0 ? " alert" : "", '<div class="summary-note">' + (s.overdue > 0 ? "반납 예정일이 지났어요" : "연체 없음") + "</div>") + "</div>";
     }
     function availHtml(b) {
-        return b.availQty > 0 ? b.availQty + " / " + b.totalQty : '<span class="full">0 / ' + b.totalQty + "</span>";
+        return copiesHtml(b) + (b.availQty > 0 ? b.availQty + " / " + b.totalQty : '<span class="full">0 / ' + b.totalQty + "</span>");
     }
 
     // ================= 공개 화면 =================
     async function loadPublicMain() {
-        const both = await Promise.all([api("GET", "/summary"), api("GET", "/books/recent")]);
-        return { summary: both[0], books: both[1] };
+        const all = await Promise.all([api("GET", "/summary"), api("GET", "/books/recent"), api("GET", "/categories")]);
+        return { summary: all[0], books: all[1], categories: all[2] };
     }
     function publicMain(p, state, data) {
-        return heading("도서관 현황", '<a class="button button-primary" href="#/books">도서 찾기</a>')
+        const tiles = KDC.map(function (name, i) {
+            const c = data.categories.find(function (x) { return x.cls === String(i); });
+            const inner = '<span class="cat-no">' + i + '00</span><span class="cat-name">' + name + "</span>"
+                + '<span class="cat-count">' + (c ? fmt(c.titles) + "종 · 대출 가능 " + fmt(c.avail) + "권" : "아직 없음") + "</span>";
+            return c ? '<a class="cat" data-kdc="' + i + '" href="#/books?cls=' + i + '">' + inner + "</a>" : '<div class="cat cat-empty" data-kdc="' + i + '">' + inner + "</div>";
+        }).join("");
+        const covers = data.books.map(function (b) {
+            const k = kdcOf(b.bookId);
+            return '<li class="cover" data-kdc="' + esc(k) + '"><a class="cover-link" href="#/books?keyword=' + encodeURIComponent(b.bookId) + '">'
+                + '<span class="cover-kind">' + esc(KDC[k] || "") + '</span><strong class="cover-title">' + esc(b.title) + '</strong><span class="cover-author">' + esc(b.author) + "</span>"
+                + '<span class="cover-foot"><span class="num">' + availHtml(b) + '</span><span class="code">' + esc(b.bookId) + "</span></span></a></li>";
+        }).join("");
+        return '<section class="lib-hero"><p class="eyebrow">Book On 도서관</p><h1 class="lib-title">찾는 책이 있나요?</h1>'
+            + '<p class="lib-lead">도서명, 저자, 도서 코드로 찾거나 분야별로 둘러보세요. 대출과 반납은 카운터에서 대출 번호로 합니다.</p>'
+            + '<form class="lib-search" data-route="/books" role="search"><label class="sr-only" for="keyword">도서 검색</label><input class="search-input" id="keyword" name="keyword" type="search" maxlength="100" placeholder="예: 데미안, 한강, 813"><button class="button button-primary" type="submit">찾기</button></form></section>'
             + summaryHtml(data.summary, false)
-            + '<section class="panel"><div class="panel-header"><h2 class="panel-title">새로 들어온 도서</h2><a class="button button-small button-ghost" href="#/books">전체 보기</a></div><div class="table-wrap"><table class="data-table">'
-            + '<thead><tr><th>도서</th><th class="col-optional">저자</th><th class="col-optional">들어온 날</th><th>대출 가능</th></tr></thead><tbody>'
-            + (data.books.length ? data.books.map(function (b) {
-                return '<tr><td><span class="cell-main">' + esc(b.title) + '</span><span class="cell-sub code">' + esc(b.bookId) + "</span></td>"
-                    + '<td class="col-optional">' + esc(b.author) + '</td><td class="col-optional num">' + esc(b.regDate) + '</td><td class="num">' + availHtml(b) + "</td></tr>";
-            }).join("") : '<tr><td colspan="4" class="empty-state">등록된 도서가 없습니다.</td></tr>')
-            + "</tbody></table></div></section>";
+            + '<section class="block"><div class="block-head"><h2 class="block-title">분야별로 둘러보기</h2><span class="panel-count">한국십진분류(KDC) 기준</span></div><div class="cat-grid">' + tiles + "</div></section>"
+            + '<section class="block"><div class="block-head"><h2 class="block-title">새로 들어온 도서</h2><a class="button button-small button-ghost" href="#/books">전체 보기</a></div>'
+            + (covers ? '<ol class="shelf">' + covers + "</ol>" : '<p class="empty-state">등록된 도서가 없습니다.</p>') + "</section>";
     }
 
-    async function loadBooks(p) { return api("GET", "/books" + query(p, ["keyword", "page"])); }
+    async function loadBooks(p) { return api("GET", "/books" + query(p, ["keyword", "cls", "page"])); }
     function bookRows(data, withActions) {
         const cols = withActions ? 6 : 5;
         return data.items.length ? data.items.map(function (b) {
-            return '<tr><td><span class="code">' + esc(b.bookId) + '</span></td><td><span class="cell-main">' + esc(b.title) + "</span></td>"
+            return "<tr><td>" + bookCodeHtml(b.bookId) + '</td><td><span class="cell-main">' + esc(b.title) + "</span></td>"
                 + '<td class="col-optional">' + esc(b.author) + '</td><td class="col-optional">' + esc(b.publisher || "-") + "</td>"
                 + '<td class="num">' + availHtml(b) + "</td>"
                 + (withActions ? '<td><div class="cell-actions">'
@@ -197,18 +241,21 @@
                     + '<a class="button button-small button-secondary" href="#/books/edit?id=' + encodeURIComponent(b.bookId) + '">수정</a>'
                     + '<form data-action="book-delete"><input type="hidden" name="bookId" value="' + esc(b.bookId) + '"><button class="button button-small button-danger" type="submit" data-confirm="‘' + esc(b.title) + '’ 도서를 삭제할까요?">삭제</button></form></div></td>' : "")
                 + "</tr>";
-        }).join("") : '<tr><td colspan="' + cols + '" class="empty-state">' + (data.keyword ? "검색 결과가 없습니다." : "등록된 도서가 없습니다.") + "</td></tr>";
+        }).join("") : '<tr><td colspan="' + cols + '" class="empty-state">' + (data.keyword || data.cls ? "조건에 맞는 도서가 없습니다." : "등록된 도서가 없습니다.") + "</td></tr>";
     }
     function bookTable(data, withActions) {
-        return '<section class="panel"><div class="panel-header"><h2 class="panel-title">도서 목록</h2><span class="panel-count">' + fmt(data.pager.totalCount) + '종</span></div><div class="table-wrap"><table class="data-table">'
+        return '<section class="panel"><div class="panel-header"><h2 class="panel-title">도서 목록' + (data.cls ? " · " + esc(KDC[data.cls]) : "") + '</h2><span class="panel-count">' + fmt(data.pager.totalCount) + '종</span></div><div class="table-wrap"><table class="data-table">'
             + '<thead><tr><th>도서 코드</th><th>도서명</th><th class="col-optional">저자</th><th class="col-optional">출판사</th><th>대출 가능</th>' + (withActions ? "<th>관리</th>" : "") + "</tr></thead><tbody>"
-            + bookRows(data, withActions) + "</tbody></table></div>" + pagerHtml("/books", data.pager, { keyword: data.keyword }) + "</section>";
+            + bookRows(data, withActions) + "</tbody></table></div>" + pagerHtml("/books", data.pager, { keyword: data.keyword, cls: data.cls }) + "</section>";
+    }
+    function bookToolbar(data) {
+        return '<div class="toolbar toolbar-books">' + searchForm("/books", "도서 검색", "도서명, 저자, 도서 코드", data.keyword, { cls: data.cls }) + categoryChips(data) + "</div>";
     }
     function publicBooks(p, state, data) {
-        return heading("도서")
-            + '<div class="toolbar">' + searchForm("/books", "도서 검색", "도서명, 저자, 도서 코드", data.keyword) + "</div>"
+        return heading("도서 찾기")
+            + bookToolbar(data)
             + bookTable(data, false)
-            + '<p class="field-note page-note">대출과 반납은 도서관 카운터에서 대출 번호로 합니다.</p>';
+            + '<p class="field-note page-note">대출과 반납은 도서관 카운터에서 대출 번호로 합니다. 책등 그림은 보유 권수이고, 색이 찬 것이 지금 빌릴 수 있는 책입니다.</p>';
     }
 
     // ================= 관리자 화면 =================
@@ -219,8 +266,8 @@
 
     function loginPage(p, state) {
         const configured = !session || session.configured !== false;
-        return heading("관리자 로그인")
-            + '<section class="panel login-panel"><div class="panel-content">'
+        return '<section class="panel login-panel"><div class="panel-content">'
+            + '<p class="eyebrow">Book On 관리자</p><h1 class="login-title">관리자 로그인</h1><p class="login-lead">도서·학생·대출을 등록하고 고치려면 관리자 비밀번호로 로그인하세요.</p>'
             + errorHtml(state.error)
             + (configured ? "" : '<p class="message message-error">관리자 비밀번호가 아직 설정되지 않았습니다. Vercel 환경 변수 ADMIN_PASSWORD를 넣고 다시 배포하세요.</p>')
             + '<form data-action="login" data-disable-submit novalidate>'
@@ -246,7 +293,7 @@
         return { summary: both[0], recent: both[1] };
     }
     function adminMain(p, state, data) {
-        return heading("대출 현황", '<a class="button button-primary" href="#/loans">대출 등록</a>')
+        return heading("대출 현황", '<a class="button button-secondary" href="#/students/new">학생 등록</a><a class="button button-secondary" href="#/books/new">도서 등록</a><a class="button button-primary" href="#/loans">대출 등록</a>')
             + flashHtml()
             + summaryHtml(data.summary, true)
             + '<section class="panel"><div class="panel-header"><h2 class="panel-title">최근 대출</h2><a class="button button-small button-ghost" href="#/loans">전체 보기</a></div><div class="table-wrap"><table class="data-table">'
@@ -261,7 +308,7 @@
     function bookList(p, state, data) {
         return heading("도서", '<a class="button button-primary" href="#/books/new">도서 등록</a>')
             + flashHtml() + errorHtml(state.error)
-            + '<div class="toolbar">' + searchForm("/books", "도서 검색", "도서명, 저자, 도서 코드", data.keyword) + "</div>"
+            + bookToolbar(data)
             + bookTable(data, true);
     }
 
@@ -437,7 +484,7 @@
             + '<span class="form-error" id="dueDate-error"></span></div>'
             + '</div><div class="form-actions"><button class="button button-primary" type="submit">대출 등록</button></div></form></div></section>'
             + '<div class="toolbar"><form class="tabs" data-route="/loans" role="group" aria-label="대출 상태">' + (keyword ? '<input type="hidden" name="keyword" value="' + esc(keyword) + '">' : "") + tabs + "</form>"
-            + searchForm("/loans", "대출 검색", "도서명, 이름, 대출 번호", keyword, '<input type="hidden" name="status" value="' + status + '">') + "</div>"
+            + searchForm("/loans", "대출 검색", "도서명, 이름, 대출 번호", keyword, { status: status }) + "</div>"
             + '<section class="panel"><div class="panel-header"><h2 class="panel-title">대출 기록</h2><span class="panel-count">' + fmt(list.pager.totalCount) + '건</span></div><div class="table-wrap"><table class="data-table">'
             + '<thead><tr><th>도서</th><th>대출 번호</th><th>이름</th><th class="col-optional">대출일</th><th>반납 예정일</th><th>상태</th><th></th></tr></thead><tbody>'
             + (list.items.length ? list.items.map(function (l) {

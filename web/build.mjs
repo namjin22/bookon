@@ -21,12 +21,15 @@ const files = [
     [join(webapp, "img", "favicon.svg"), "img/favicon.svg"],
     [join(webapp, "img", "logo.svg"), "img/logo.svg"],
     [join(web, "..", "docs", "erd.png"), "img/erd.png"],
+    // 글꼴: Pretendard (SIL OFL 1.1, 라이선스 전문은 CSS 머리말). 브라우저는 화면에 쓰인 글자 조각(woff2)만 받는다.
+    [join(web, "..", "node_modules", "pretendard", "dist", "web", "variable", "pretendardvariable-dynamic-subset.css"), "fonts/pretendard.css"],
+    [join(web, "..", "node_modules", "pretendard", "dist", "web", "variable", "woff2-dynamic-subset"), "fonts/woff2-dynamic-subset"],
 ];
 
 rmSync(dist, { recursive: true, force: true });
 for (const [from, to] of files) {
     if (!existsSync(from)) throw new Error("파일이 없습니다: " + from);
     mkdirSync(dirname(join(dist, to)), { recursive: true });
-    cpSync(from, join(dist, to));
+    cpSync(from, join(dist, to), { recursive: true });
 }
 console.log("web/dist 생성 완료 (" + files.length + "개 파일)");
