@@ -27,7 +27,7 @@ SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_ID = ? FOR UPDATE;
 --   PENALIZED = 1         → 실패 (대출 정지 중, PENALTY_END_DATE 가 다시 빌릴 수 있는 첫 날) → rollback
 --   OVERDUE_COUNT > 0     → 실패 (연체 중인 미반납 도서가 있음) → rollback
 --   LOAN_COUNT >= 3       → 실패 (최대 대출 권수 도달) → rollback
-SELECT s.STUDENT_ID, s.STUDENT_NO, s.STUDENT_NAME, s.USE_YN, s.PENALTY_END_DATE,
+SELECT s.STUDENT_ID, s.CARD_NO, s.STUDENT_NAME, s.USE_YN, s.PENALTY_END_DATE,
        CASE WHEN s.PENALTY_END_DATE > TRUNC(SYSDATE) THEN 1 ELSE 0 END AS PENALIZED,
        (SELECT COUNT(*) FROM TBL_LOAN l
         WHERE l.STUDENT_ID = s.STUDENT_ID AND l.RETURN_YN = 'N') AS LOAN_COUNT,
@@ -56,7 +56,7 @@ WHERE s.STUDENT_ID = ? AND s.USE_YN = 'Y';
 -- [반납 0 준비] 반납할 대출의 학생 찾기 (잠금 대상 학생을 알기 위한 읽기, 아직 잠그지 않는다)
 -- 파라미터: (1) LOAN_ID
 -- 1행 = 성공 → [반납 0]
--- 0행 = 실패 (없는 대출번호, LoanDAO 의 NOT_FOUND) → 아무것도 바꾸지 않고 '해당 대출 번호를 찾을 수 없습니다' 오류 안내
+-- 0행 = 실패 (없는 LOAN_ID, LoanDAO 의 NOT_FOUND) → 아무것도 바꾸지 않고 '해당 대출 기록을 찾을 수 없습니다' 오류 안내
 --        (이미 반납된 건은 이 단계에서는 1행이 나오고, [반납 1]에서 0행으로 구분된다)
 SELECT STUDENT_ID FROM TBL_LOAN WHERE LOAN_ID = ?;
 
