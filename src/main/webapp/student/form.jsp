@@ -25,11 +25,17 @@
 <form action="${ctx}/student/save" method="post" data-url="/student/save" data-disable-submit novalidate>
 <c:if test="${editMode}"><input type="hidden" name="studentId" value="<c:out value="${student.studentId}"/>"></c:if>
 
-<div class="form-group${not empty errors.studentNo ? ' invalid' : ''}"><label for="studentNo">학번 <span>*</span></label><input class="form-input" id="studentNo" name="studentNo" maxlength="10" placeholder="숫자 4~10자리" data-validate="studentNo" required aria-describedby="studentNo-error"${not empty errors.studentNo ? ' aria-invalid="true"' : ''} value="<c:out value="${student.studentNo}"/>"><span class="form-error" id="studentNo-error"><c:out value="${errors.studentNo}"/></span></div>
+<%-- 대출 번호는 입력받지 않는다. 등록할 때 서버가 등록연도-순번으로 부여하고, 이후에는 바꿀 수 없다. --%>
+<div class="form-group"><label id="cardNo-label">대출 번호</label>
+<div class="readonly-box" aria-labelledby="cardNo-label"><c:choose>
+<c:when test="${editMode and not empty student.cardNo}"><span class="card-no"><c:out value="${student.cardNo}"/></span><span class="text-muted">대출 번호는 등록 후 바꿀 수 없습니다.</span></c:when>
+<c:when test="${editMode}"><span class="text-muted">대출 번호를 불러오지 못했습니다.</span></c:when>
+<c:otherwise><span class="text-muted">등록하면 <strong>등록연도-순번</strong> 형식(예: 2026-0012)으로 자동 부여됩니다.</span></c:otherwise>
+</c:choose></div></div>
 
-<div class="form-group${not empty errors.studentName ? ' invalid' : ''}"><label for="studentName">이름 <span>*</span></label><input class="form-input" id="studentName" name="studentName" maxlength="30" placeholder="학생 이름" data-validate="required" required aria-describedby="studentName-error"${not empty errors.studentName ? ' aria-invalid="true"' : ''} value="<c:out value="${student.studentName}"/>"><span class="form-error" id="studentName-error"><c:out value="${errors.studentName}"/></span></div>
+<div class="form-group${not empty errors.studentName ? ' invalid' : ''}"><label for="studentName">이름 <span>*</span></label><input class="form-input" id="studentName" name="studentName" maxlength="30" placeholder="학생 이름" autocomplete="off" data-validate="required" required aria-describedby="studentName-error"${not empty errors.studentName ? ' aria-invalid="true"' : ''} value="<c:out value="${student.studentName}"/>"><span class="form-error" id="studentName-error"><c:out value="${errors.studentName}"/></span></div>
 
-<div class="form-group${not empty errors.phone ? ' invalid' : ''}"><label for="phone">연락처</label><input class="form-input" id="phone" name="phone" type="tel" maxlength="13" placeholder="010-1234-5678 (선택)" data-validate="phone" aria-describedby="phone-error"${not empty errors.phone ? ' aria-invalid="true"' : ''} value="<c:out value="${student.phone}"/>"><span class="form-error" id="phone-error"><c:out value="${errors.phone}"/></span></div>
+<div class="form-group${not empty errors.phone ? ' invalid' : ''}"><label for="phone">연락처</label><input class="form-input" id="phone" name="phone" type="tel" maxlength="13" inputmode="numeric" placeholder="01012345678 처럼 숫자만 입력해도 됩니다 (선택)" autocomplete="off" data-validate="phone" aria-describedby="phone-error"${not empty errors.phone ? ' aria-invalid="true"' : ''} value="<c:out value="${student.phone}"/>"><span class="form-error" id="phone-error"><c:out value="${errors.phone}"/></span></div>
 
 <div class="form-actions"><a class="button button-secondary" href="${ctx}/student/list">취소</a><button class="button button-primary" type="submit"><c:out value="${editMode ? '수정 저장' : '학생 등록'}"/></button></div>
 </form></div></section>
