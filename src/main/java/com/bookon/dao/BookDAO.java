@@ -59,15 +59,19 @@ public class BookDAO {
         return search("");
     }
 
+    // 키워드는 도서명·저자(대소문자 무시) 또는 도서 코드에 포함되는지 검사합니다.
     public List<Book> search(String keyword) throws SQLException {
         String sql = "SELECT BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE "
                 + "FROM TBL_BOOK WHERE USE_YN = 'Y' "
-                + (keyword.isEmpty() ? "" : "AND INSTR(LOWER(TITLE), LOWER(?)) > 0 ")
+                + (keyword.isEmpty() ? "" : "AND (INSTR(LOWER(TITLE), LOWER(?)) > 0 "
+                        + "OR INSTR(LOWER(AUTHOR), LOWER(?)) > 0 OR INSTR(BOOK_ID, ?) > 0) ")
                 + "ORDER BY REG_DATE DESC, BOOK_ID DESC";
         List<Book> books = new ArrayList<>();
         try (Connection connection = DBUtil.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            if (!keyword.isEmpty()) statement.setString(1, keyword);
+            if (!keyword.isEmpty()) {
+                for (int i = 1; i <= 3; i++) statement.setString(i, keyword);
+            }
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     books.add(readBook(result));

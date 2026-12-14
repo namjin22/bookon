@@ -8,6 +8,8 @@ import java.util.Map;
 import com.bookon.dao.LoanDAO;
 import com.bookon.dao.StudentDAO;
 import com.bookon.model.Student;
+import com.bookon.util.Pager;
+import com.bookon.util.Korean;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -56,10 +58,13 @@ public class StudentServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setAttribute("maxLoanCount", LoanDAO.MAX_LOAN_COUNT);
         try {
-            request.setAttribute("students", studentDAO.search(value(request, "keyword")));
+            Pager<Student> pager = Pager.of(studentDAO.search(value(request, "keyword")), request.getParameter("page"));
+            request.setAttribute("students", pager.getItems());
+            request.setAttribute("pager", pager);
         } catch (SQLException e) {
             getServletContext().log("학생 목록 조회 실패", e);
             request.setAttribute("students", Collections.emptyList());
+            request.setAttribute("pager", Pager.of(Collections.emptyList(), null));
             if (request.getAttribute("error") == null) {
                 request.setAttribute("error", "학생 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.");
             }
@@ -198,9 +203,9 @@ public class StudentServlet extends HttpServlet {
     private void validateText(Map<String, String> errors, String field, String input,
             String label, int max, boolean required) {
         if (required && input.isEmpty()) {
-            errors.put(field, label + "을(를) 입력하세요.");
+            errors.put(field, Korean.josa(label, "을", "를") + " 입력하세요.");
         } else if (length(input) > max) {
-            errors.put(field, label + "은(는) " + max + "자 이하로 입력하세요.");
+            errors.put(field, Korean.josa(label, "은", "는") + " " + max + "자 이하로 입력하세요.");
         }
     }
 

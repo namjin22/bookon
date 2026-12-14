@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import com.bookon.dao.BookDAO;
 import com.bookon.model.Book;
+import com.bookon.util.Pager;
+import com.bookon.util.Korean;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -53,10 +55,13 @@ public class BookServlet extends HttpServlet {
     private void showList(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         try {
-            request.setAttribute("books", bookDAO.search(value(request, "keyword")));
+            Pager<Book> pager = Pager.of(bookDAO.search(value(request, "keyword")), request.getParameter("page"));
+            request.setAttribute("books", pager.getItems());
+            request.setAttribute("pager", pager);
         } catch (SQLException e) {
             getServletContext().log("도서 목록 조회 실패", e);
             request.setAttribute("books", Collections.emptyList());
+            request.setAttribute("pager", Pager.of(Collections.emptyList(), null));
             if (request.getAttribute("error") == null) {
                 request.setAttribute("error", "도서 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.");
             }
@@ -119,7 +124,7 @@ public class BookServlet extends HttpServlet {
         if (!editing && (kdc == null || !kdc.matches("[0-9]{3}"))) {
             errors.put("kdc", "분류번호는 숫자 3자리로 입력하세요.");
         }
-        validateText(errors, "title", book.getTitle(), "제목", 300, true);
+        validateText(errors, "title", book.getTitle(), "도서명", 300, true);
         validateText(errors, "author", book.getAuthor(), "저자", 100, true);
         validateText(errors, "publisher", book.getPublisher(), "출판사", 100, false);
         if (!quantity.matches("[0-9]{1,3}")) {
@@ -183,9 +188,9 @@ public class BookServlet extends HttpServlet {
     private void validateText(Map<String, String> errors, String field, String input,
             String label, int max, boolean required) {
         if (required && input.isEmpty()) {
-            errors.put(field, label + "을(를) 입력하세요.");
+            errors.put(field, Korean.josa(label, "을", "를") + " 입력하세요.");
         } else if (input.length() > max) {
-            errors.put(field, label + "은(는) " + max + "자 이하로 입력하세요.");
+            errors.put(field, Korean.josa(label, "은", "는") + " " + max + "자 이하로 입력하세요.");
         }
     }
 }

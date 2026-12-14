@@ -2,6 +2,8 @@ package com.bookon.servlet;
 
 import com.bookon.dao.LoanDAO;
 import com.bookon.dao.LoanDAO.Status;
+import com.bookon.model.Loan;
+import com.bookon.util.Pager;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -147,13 +149,19 @@ public class LoanServlet extends HttpServlet {
                 }
             }
         }
+        // 화면 탭은 실제로 조회한 상태를 기준으로 표시합니다. (잘못된 status가 오면 ALL로 조회)
+        request.setAttribute("statusFilter", filter.name());
         try {
-            request.setAttribute("loans", loanDAO.findLoans(keyword == null ? "" : keyword.strip(), filter));
+            Pager<Loan> pager = Pager.of(loanDAO.findLoans(keyword == null ? "" : keyword.strip(), filter),
+                    request.getParameter("page"));
+            request.setAttribute("loans", pager.getItems());
+            request.setAttribute("pager", pager);
             request.setAttribute("activeStudents", loanDAO.findActiveStudents());
             request.setAttribute("availableBooks", loanDAO.findAvailableBooks());
         } catch (SQLException e) {
             getServletContext().log("대출 목록 조회 실패", e);
             request.setAttribute("loans", List.of());
+            request.setAttribute("pager", Pager.of(List.of(), null));
             request.setAttribute("activeStudents", List.of());
             request.setAttribute("availableBooks", List.of());
             if (request.getAttribute("error") == null) {
