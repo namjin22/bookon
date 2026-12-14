@@ -128,7 +128,8 @@
             if (typeof window[name] === "function") window[name]();
         });
         bindForms();
-        if (state.focus) { const el = document.getElementById(state.focus); if (el) el.focus(); }
+        const focusTarget = state.focus ? document.getElementById(state.focus) : app().querySelector("[data-autofocus]");
+        if (focusTarget) focusTarget.focus({ preventScroll: true });
         if (!state.keepScroll) window.scrollTo(0, 0);
     }
 
@@ -191,7 +192,9 @@
             return '<tr><td><span class="code">' + esc(b.bookId) + '</span></td><td><span class="cell-main">' + esc(b.title) + "</span></td>"
                 + '<td class="col-optional">' + esc(b.author) + '</td><td class="col-optional">' + esc(b.publisher || "-") + "</td>"
                 + '<td class="num">' + availHtml(b) + "</td>"
-                + (withActions ? '<td><div class="cell-actions"><a class="button button-small button-secondary" href="#/books/edit?id=' + encodeURIComponent(b.bookId) + '">수정</a>'
+                + (withActions ? '<td><div class="cell-actions">'
+                    + (b.availQty > 0 ? '<a class="button button-small button-primary" href="#/loans?book=' + encodeURIComponent(b.bookId) + '" aria-label="' + esc(b.title) + ' 대출">대출</a>' : "")
+                    + '<a class="button button-small button-secondary" href="#/books/edit?id=' + encodeURIComponent(b.bookId) + '">수정</a>'
                     + '<form data-action="book-delete"><input type="hidden" name="bookId" value="' + esc(b.bookId) + '"><button class="button button-small button-danger" type="submit" data-confirm="‘' + esc(b.title) + '’ 도서를 삭제할까요?">삭제</button></form></div></td>' : "")
                 + "</tr>";
         }).join("") : '<tr><td colspan="' + cols + '" class="empty-state">' + (data.keyword ? "검색 결과가 없습니다." : "등록된 도서가 없습니다.") + "</td></tr>";
@@ -333,7 +336,8 @@
                     + '<td><span class="cell-main">' + esc(s.studentName) + '</span></td><td class="col-optional num">' + esc(s.phone || "-") + "</td>"
                     + "<td>" + status + "</td>"
                     + '<td class="num"><span class="' + (s.loanCount >= max ? "full" : "") + '">' + s.loanCount + " / " + max + "</span></td>"
-                    + '<td><div class="cell-actions"><a class="button button-small button-secondary" href="#/students/edit?id=' + s.studentId + '">수정</a>'
+                    + '<td><div class="cell-actions"><a class="button button-small button-primary" href="#/loans?student=' + s.studentId + '" aria-label="' + esc(s.studentName) + ' 대출">대출</a>'
+                    + '<a class="button button-small button-secondary" href="#/students/edit?id=' + s.studentId + '">수정</a>'
                     + '<form data-action="student-delete"><input type="hidden" name="studentId" value="' + s.studentId + '"><button class="button button-small button-danger" type="submit" data-confirm="' + esc(s.cardNo + " " + s.studentName) + ' 학생을 삭제할까요?">삭제</button></form></div></td></tr>';
             }).join("") : '<tr><td colspan="6" class="empty-state">' + (data.keyword ? "검색 결과가 없습니다." : "등록된 학생이 없습니다.") + "</td></tr>")
             + "</tbody></table></div>" + pagerHtml("/students", data.pager, { keyword: data.keyword }) + "</section>";
@@ -397,7 +401,9 @@
     }
     function loanList(p, state, data) {
         const list = data.list, max = data.options.maxLoanCount, keyword = list.keyword, status = list.status;
-        const form = state.form || {};
+        // 도서·학생 목록의 [대출] 버튼으로 오면 그 도서/학생을 미리 고르고, 나머지 칸으로 바로 간다
+        const form = state.form || { studentId: p.get("student") || "", bookId: p.get("book") || "" };
+        const focusOn = state.form ? "" : form.bookId && !form.studentId ? "studentFilter" : form.studentId && !form.bookId ? "bookFilter" : "";
         const studentOptions = data.options.students.map(function (s) {
             let st, label, note;
             if (s.penalized) { st = "penalized"; label = "대출 정지"; note = "대출 정지 중 · " + s.penaltyEndDate + "부터 가능"; }
@@ -418,12 +424,12 @@
             + '<section class="panel" id="borrow"><div class="panel-header"><h2 class="panel-title">대출 등록</h2><span class="panel-count">1인 최대 ' + max + '권</span></div><div class="panel-content">'
             + '<form data-action="borrow" data-disable-submit novalidate><div class="form-grid">'
             + '<div class="form-group"><label for="studentId">학생 <span>*</span></label><div class="field-stack">'
-            + '<label class="sr-only" for="studentFilter">학생 찾기</label><input class="form-input" id="studentFilter" type="search" placeholder="대출 번호 또는 이름" autocomplete="off" data-filter-for="studentId" aria-describedby="studentFilter-count">'
+            + '<label class="sr-only" for="studentFilter">학생 찾기</label><input class="form-input" id="studentFilter" type="search" placeholder="대출 번호 또는 이름" autocomplete="off" data-filter-for="studentId" aria-describedby="studentFilter-count"' + (focusOn === "studentFilter" ? " data-autofocus" : "") + '>'
             + '<select class="form-select" id="studentId" name="studentId" data-validate="required" required aria-describedby="studentId-hint studentId-error"><option value="">선택</option>' + studentOptions + "</select>"
             + '<span class="field-note" id="studentFilter-count" aria-live="polite"></span></div>'
             + '<span class="field-hint" id="studentId-hint" aria-live="polite"></span><span class="form-error" id="studentId-error"></span></div>'
             + '<div class="form-group"><label for="bookId">도서 <span>*</span></label><div class="field-stack">'
-            + '<label class="sr-only" for="bookFilter">도서 찾기</label><input class="form-input" id="bookFilter" type="search" placeholder="도서명 또는 도서 코드" autocomplete="off" data-filter-for="bookId" aria-describedby="bookFilter-count">'
+            + '<label class="sr-only" for="bookFilter">도서 찾기</label><input class="form-input" id="bookFilter" type="search" placeholder="도서명 또는 도서 코드" autocomplete="off" data-filter-for="bookId" aria-describedby="bookFilter-count"' + (focusOn === "bookFilter" ? " data-autofocus" : "") + '>'
             + '<select class="form-select" id="bookId" name="bookId" data-validate="required" required aria-describedby="bookId-error"><option value="">선택</option>' + bookOptions + "</select>"
             + '<span class="field-note" id="bookFilter-count" aria-live="polite"></span></div><span class="form-error" id="bookId-error"></span></div>'
             + '<div class="form-group"><label for="dueDate">반납 예정일 <span>*</span></label><input class="form-input" type="date" id="dueDate" name="dueDate" data-validate="required" required aria-describedby="dueDate-error" value="' + esc(form.dueDate || "") + '">'
