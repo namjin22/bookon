@@ -1,0 +1,571 @@
+SQL> 
+SQL> PROMPT ===== A. session =====
+===== A. session =====
+SQL> SELECT USER AS CONNECTED_AS, TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS') AS RUN_AT FROM DUAL;
+
+CONNECTED_AS                   RUN_AT                                                                                                                                                                   
+------------------------------ -------------------                                                                                                                                                      
+BOOKON                         2026-12-14 12:19:09                                                                                                                                                      
+
+1 row selected.
+
+SQL> SELECT value AS DB_CHARSET FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';
+
+DB_CHARSET                                                                                                                                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------                                        
+AL32UTF8                                                                                                                                                                                                
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== B. @sql/01_create_tables.sql =====
+===== B. @sql/01_create_tables.sql =====
+SQL> @sql/01_create_tables.sql
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP TABLE TBL_LOAN PURGE';    EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942  THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP TABLE TBL_BOOK PURGE';    EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942  THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP TABLE TBL_STUDENT PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942  THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP SEQUENCE SEQ_LOAN';	     EXCEPTION WHEN OTHERS THEN IF SQLCODE != -2289 THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP SEQUENCE SEQ_BOOK';	     EXCEPTION WHEN OTHERS THEN IF SQLCODE != -2289 THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP SEQUENCE SEQ_STUDENT';    EXCEPTION WHEN OTHERS THEN IF SQLCODE != -2289 THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> CREATE SEQUENCE SEQ_STUDENT START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE SEQ_LOAN	 START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> 
+SQL> CREATE TABLE TBL_BOOK (
+  2  	 BOOK_ID    VARCHAR2(7) 	NOT NULL,
+  3  	 TITLE	    VARCHAR2(300 CHAR)	NOT NULL,
+  4  	 AUTHOR     VARCHAR2(100 CHAR)	NOT NULL,
+  5  	 PUBLISHER  VARCHAR2(100 CHAR),
+  6  	 TOTAL_QTY  NUMBER(3)		DEFAULT 1 NOT NULL,
+  7  	 AVAIL_QTY  NUMBER(3)		NOT NULL,
+  8  	 USE_YN     CHAR(1)		DEFAULT 'Y' NOT NULL,
+  9  	 REG_DATE   DATE		DEFAULT SYSDATE NOT NULL,
+ 10  	 CONSTRAINT PK_BOOK	   PRIMARY KEY (BOOK_ID),
+ 11  	 CONSTRAINT CK_BOOK_ID	   CHECK (REGEXP_LIKE(BOOK_ID, '^[0-9]{3}-[0-9]{3}$')),
+ 12  	 CONSTRAINT CK_BOOK_TOTAL  CHECK (TOTAL_QTY >= 1),
+ 13  	 CONSTRAINT CK_BOOK_AVAIL  CHECK (AVAIL_QTY BETWEEN 0 AND TOTAL_QTY),
+ 14  	 CONSTRAINT CK_BOOK_USE_YN CHECK (USE_YN IN ('Y', 'N'))
+ 15  );
+
+Table created.
+
+SQL> 
+SQL> -- CARD_NO = 대출 번호 (등록연도-순번, 예: 2026-0007). 순번은 STUDENT_ID를 4자리 이상으로 0을 채운 값이다.
+SQL> -- 등록할 때 한 번 정해지고 바뀌지 않는다. 학생은 화면에서 "대출 번호 + 이름"으로 구분한다.
+SQL> CREATE TABLE TBL_STUDENT (
+  2  	 STUDENT_ID    NUMBER(6)	  NOT NULL,
+  3  	 CARD_NO       VARCHAR2(11)	  NOT NULL,
+  4  	 STUDENT_NAME  VARCHAR2(30 CHAR)  NOT NULL,
+  5  	 PHONE	       VARCHAR2(13 CHAR),
+  6  	 USE_YN        CHAR(1)		  DEFAULT 'Y' NOT NULL,
+  7  	 REG_DATE      DATE		  DEFAULT SYSDATE NOT NULL,
+  8  	 PENALTY_END_DATE DATE,
+  9  	 CONSTRAINT PK_STUDENT	      PRIMARY KEY (STUDENT_ID),
+ 10  	 CONSTRAINT UQ_STUDENT_CARD_NO UNIQUE (CARD_NO),
+ 11  	 CONSTRAINT CK_STUDENT_CARD_NO CHECK (REGEXP_LIKE(CARD_NO, '^[0-9]{4}-[0-9]{4,6}$')),
+ 12  	 CONSTRAINT CK_STUDENT_USE_YN CHECK (USE_YN IN ('Y', 'N'))
+ 13  );
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE TBL_LOAN (
+  2  	 LOAN_ID      NUMBER(8)  NOT NULL,
+  3  	 STUDENT_ID   NUMBER(6)    NOT NULL,
+  4  	 BOOK_ID      VARCHAR2(7)  NOT NULL,
+  5  	 LOAN_DATE    DATE	 DEFAULT TRUNC(SYSDATE) NOT NULL,
+  6  	 DUE_DATE     DATE	 NOT NULL,
+  7  	 RETURN_YN    CHAR(1)	 DEFAULT 'N' NOT NULL,
+  8  	 RETURN_DATE  DATE,
+  9  	 CONSTRAINT PK_LOAN	      PRIMARY KEY (LOAN_ID),
+ 10  	 CONSTRAINT FK_LOAN_STUDENT   FOREIGN KEY (STUDENT_ID) REFERENCES TBL_STUDENT (STUDENT_ID),
+ 11  	 CONSTRAINT FK_LOAN_BOOK      FOREIGN KEY (BOOK_ID)    REFERENCES TBL_BOOK (BOOK_ID),
+ 12  	 CONSTRAINT CK_LOAN_DUE       CHECK (DUE_DATE >= LOAN_DATE),
+ 13  	 CONSTRAINT CK_LOAN_RETURN_YN CHECK (RETURN_YN IN ('Y', 'N')),
+ 14  	 CONSTRAINT CK_LOAN_RETURN    CHECK ((RETURN_YN = 'N' AND RETURN_DATE IS NULL)
+ 15  					  OR (RETURN_YN = 'Y' AND RETURN_DATE IS NOT NULL)),
+ 16  	 CONSTRAINT CK_LOAN_RETURN_DATE CHECK (RETURN_DATE IS NULL OR RETURN_DATE >= LOAN_DATE)
+ 17  );
+
+Table created.
+
+SQL> 
+SQL> CREATE INDEX IX_LOAN_STUDENT ON TBL_LOAN (STUDENT_ID);
+
+Index created.
+
+SQL> CREATE INDEX IX_LOAN_BOOK	  ON TBL_LOAN (BOOK_ID);
+
+Index created.
+
+SQL> CREATE INDEX IX_LOAN_RETURN  ON TBL_LOAN (RETURN_YN);
+
+Index created.
+
+SQL> 
+SQL> SELECT table_name FROM user_tables ORDER BY table_name;
+
+TABLE_NAME                                                                                                                                                                                              
+------------------------------                                                                                                                                                                          
+TBL_BOOK                                                                                                                                                                                                
+TBL_LOAN                                                                                                                                                                                                
+TBL_STUDENT                                                                                                                                                                                             
+
+3 rows selected.
+
+SQL> SELECT constraint_name, constraint_type, table_name FROM user_constraints WHERE table_name LIKE 'TBL%' ORDER BY table_name, constraint_type;
+
+CONSTRAINT_NAME                C TABLE_NAME                                                                                                                                                             
+------------------------------ - ------------------------------                                                                                                                                         
+SYS_C008322                    C TBL_BOOK                                                                                                                                                               
+SYS_C008321                    C TBL_BOOK                                                                                                                                                               
+SYS_C008320                    C TBL_BOOK                                                                                                                                                               
+SYS_C008319                    C TBL_BOOK                                                                                                                                                               
+SYS_C008323                    C TBL_BOOK                                                                                                                                                               
+SYS_C008324                    C TBL_BOOK                                                                                                                                                               
+SYS_C008325                    C TBL_BOOK                                                                                                                                                               
+CK_BOOK_ID                     C TBL_BOOK                                                                                                                                                               
+CK_BOOK_TOTAL                  C TBL_BOOK                                                                                                                                                               
+CK_BOOK_AVAIL                  C TBL_BOOK                                                                                                                                                               
+CK_BOOK_USE_YN                 C TBL_BOOK                                                                                                                                                               
+PK_BOOK                        P TBL_BOOK                                                                                                                                                               
+SYS_C008343                    C TBL_LOAN                                                                                                                                                               
+SYS_C008342                    C TBL_LOAN                                                                                                                                                               
+SYS_C008341                    C TBL_LOAN                                                                                                                                                               
+SYS_C008340                    C TBL_LOAN                                                                                                                                                               
+SYS_C008344                    C TBL_LOAN                                                                                                                                                               
+CK_LOAN_RETURN_DATE            C TBL_LOAN                                                                                                                                                               
+CK_LOAN_RETURN                 C TBL_LOAN                                                                                                                                                               
+CK_LOAN_RETURN_YN              C TBL_LOAN                                                                                                                                                               
+CK_LOAN_DUE                    C TBL_LOAN                                                                                                                                                               
+SYS_C008345                    C TBL_LOAN                                                                                                                                                               
+PK_LOAN                        P TBL_LOAN                                                                                                                                                               
+FK_LOAN_STUDENT                R TBL_LOAN                                                                                                                                                               
+FK_LOAN_BOOK                   R TBL_LOAN                                                                                                                                                               
+SYS_C008332                    C TBL_STUDENT                                                                                                                                                            
+SYS_C008331                    C TBL_STUDENT                                                                                                                                                            
+SYS_C008333                    C TBL_STUDENT                                                                                                                                                            
+SYS_C008334                    C TBL_STUDENT                                                                                                                                                            
+CK_STUDENT_USE_YN              C TBL_STUDENT                                                                                                                                                            
+CK_STUDENT_CARD_NO             C TBL_STUDENT                                                                                                                                                            
+SYS_C008335                    C TBL_STUDENT                                                                                                                                                            
+PK_STUDENT                     P TBL_STUDENT                                                                                                                                                            
+UQ_STUDENT_CARD_NO             U TBL_STUDENT                                                                                                                                                            
+
+34 rows selected.
+
+SQL> SELECT sequence_name FROM user_sequences ORDER BY sequence_name;
+
+SEQUENCE_NAME                                                                                                                                                                                           
+------------------------------                                                                                                                                                                          
+SEQ_LOAN                                                                                                                                                                                                
+SEQ_STUDENT                                                                                                                                                                                             
+
+2 rows selected.
+
+SQL> SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';
+
+VALUE                                                                                                                                                                                                   
+----------------------------------------------------------------------------------------------------------------------------------------------------------------                                        
+AL32UTF8                                                                                                                                                                                                
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== C. @sql/02_sample_data.sql (expect AVAIL_QTY check 0 rows, counts 18 / 8 / 11 / 7 / 2) =====
+===== C. @sql/02_sample_data.sql (expect AVAIL_QTY check 0 rows, counts 18 / 8 / 11 / 7 / 2) =====
+SQL> @sql/02_sample_data.sql
+SQL> SET DEFINE OFF
+SQL> 
+SQL> -- 대출 번호(CARD_NO) = 등록연도-순번. 한 행 안의 SEQ_STUDENT.NEXTVAL은 같은 값이므로 순번이 STUDENT_ID와 같다.
+SQL> -- 샘플 학생 이름은 서로 다르므로 대출 샘플은 이름으로 학생을 찾는다.
+SQL> 
+SQL> DELETE FROM TBL_LOAN;
+
+0 rows deleted.
+
+SQL> DELETE FROM TBL_BOOK;
+
+0 rows deleted.
+
+SQL> DELETE FROM TBL_STUDENT;
+
+0 rows deleted.
+
+SQL> 
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP SEQUENCE SEQ_LOAN'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -2289 THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> BEGIN EXECUTE IMMEDIATE 'DROP SEQUENCE SEQ_STUDENT'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -2289 THEN RAISE; END IF; END;
+  2  /
+
+PL/SQL procedure successfully completed.
+
+SQL> CREATE SEQUENCE SEQ_STUDENT START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE SEQ_LOAN	 START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> 
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 70, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '정도윤', '010-4821-1012', 'Y', TRUNC(SYSDATE) - 70, NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 70, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '강하은', '010-3390-2227', 'Y', TRUNC(SYSDATE) - 70, NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 60, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '김민준', '010-5521-2101', 'Y', TRUNC(SYSDATE) - 60, NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 60, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '이서연', '010-7743-2102', 'Y', TRUNC(SYSDATE) - 60, TRUNC(SYSDATE) - 8);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 55, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '박지호', NULL, 'Y', TRUNC(SYSDATE) - 55, TRUNC(SYSDATE) + 2);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 50, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '최수아', '010-2967-2308', 'Y', TRUNC(SYSDATE) - 50, NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 45, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '윤서준', '010-6154-3105', 'Y', TRUNC(SYSDATE) - 45, NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME, PHONE, USE_YN, REG_DATE, PENALTY_END_DATE) VALUES (SEQ_STUDENT.NEXTVAL, TO_CHAR(TRUNC(SYSDATE) - 45, 'YYYY') || '-' || LPAD(SEQ_STUDENT.NEXTVAL, 4, '0'), '임지우', '010-8812-3320', 'N', TRUNC(SYSDATE) - 45, NULL);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-001', '소년이 온다', '한강', '창비', 3, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-002', '채식주의자', '한강', '창비', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-003', '82년생 김지영', '조남주', '민음사', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-004', '불편한 편의점', '김호연', '나무옆의자', 3, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-005', '아몬드', '손원평', '창비', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-006', '달러구트 꿈 백화점', '이미예', '팩토리나인', 2, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('843-001', '파친코', '이민진', '인플루엔셜', 2, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('440-001', '코스모스', '칼 세이건', '사이언스북스', 1, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('909-001', '총, 균, 쇠', '재레드 다이아몬드', '문학사상', 1, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('909-002', '사피엔스', '유발 하라리', '김영사', 3, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('863-001', '어린 왕자', '앙투안 드 생텍쥐페리', '열린책들', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('853-001', '데미안', '헤르만 헤세', '민음사', 1, 1, 'N', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('843-002', '해리 포터와 마법사의 돌', 'J.K. 롤링', '문학수첩', 3, 3, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('833-001', '나미야 잡화점의 기적', '히가시노 게이고', '현대문학', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('470-001', '이기적 유전자', '리처드 도킨스', '을유문화사', 1, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('005-001', '클린 코드', '로버트 C. 마틴', '인사이트', 1, 0, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('005-002', '혼자 공부하는 자바', '신용권', '한빛미디어', 2, 1, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('005-003', 'SQL 첫걸음', '아사이 아츠시', '한빛미디어', 2, 2, 'Y', TRUNC(SYSDATE) - 90);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '김민준'), '813-001', TRUNC(SYSDATE) - 20, TRUNC(SYSDATE) - 6, 'Y', TRUNC(SYSDATE) - 9);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '이서연'), '813-005', TRUNC(SYSDATE) - 18, TRUNC(SYSDATE) - 4, 'Y', TRUNC(SYSDATE) - 5);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '박지호'), '909-002', TRUNC(SYSDATE) - 14, TRUNC(SYSDATE) - 6, 'Y', TRUNC(SYSDATE) - 2);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '이서연'), '843-002', TRUNC(SYSDATE) - 30, TRUNC(SYSDATE) - 20, 'Y', TRUNC(SYSDATE) - 14);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '최수아'), '813-004', TRUNC(SYSDATE) - 12, TRUNC(SYSDATE) + 2, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '윤서준'), '813-006', TRUNC(SYSDATE) - 3, TRUNC(SYSDATE) + 11, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '김민준'), '813-001', TRUNC(SYSDATE) - 4, TRUNC(SYSDATE) + 10, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '최수아'), '843-001', TRUNC(SYSDATE) - 2, TRUNC(SYSDATE) + 12, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '정도윤'), '005-001', TRUNC(SYSDATE) - 25, TRUNC(SYSDATE) - 11, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '강하은'), '005-002', TRUNC(SYSDATE) - 22, TRUNC(SYSDATE) - 8, 'N', NULL);
+
+1 row created.
+
+SQL> INSERT INTO TBL_LOAN (LOAN_ID, STUDENT_ID, BOOK_ID, LOAN_DATE, DUE_DATE, RETURN_YN, RETURN_DATE) VALUES (SEQ_LOAN.NEXTVAL, (SELECT STUDENT_ID FROM TBL_STUDENT WHERE STUDENT_NAME = '최수아'), '909-002', TRUNC(SYSDATE) - 5, TRUNC(SYSDATE) + 9, 'N', NULL);
+
+1 row created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> SELECT b.BOOK_ID, b.TITLE, b.TOTAL_QTY, b.AVAIL_QTY,
+  2  b.TOTAL_QTY - COUNT(CASE WHEN l.RETURN_YN = 'N' THEN 1 END) AS EXPECTED_AVAIL
+  3  FROM TBL_BOOK b
+  4  LEFT JOIN TBL_LOAN l ON l.BOOK_ID = b.BOOK_ID
+  5  GROUP BY b.BOOK_ID, b.TITLE, b.TOTAL_QTY, b.AVAIL_QTY
+  6  HAVING b.AVAIL_QTY <> b.TOTAL_QTY - COUNT(CASE WHEN l.RETURN_YN = 'N' THEN 1 END);
+
+no rows selected
+
+SQL> 
+SQL> SELECT (SELECT COUNT(*) FROM TBL_BOOK) AS BOOKS, (SELECT COUNT(*) FROM TBL_STUDENT) AS STUDENTS, (SELECT COUNT(*) FROM TBL_LOAN) AS LOANS, (SELECT COUNT(*) FROM TBL_LOAN WHERE RETURN_YN = 'N') AS UNRETURNED, (SELECT COUNT(*) FROM TBL_LOAN WHERE RETURN_YN = 'N' AND DUE_DATE < TRUNC(SYSDATE)) AS OVERDUE FROM dual;
+
+     BOOKS   STUDENTS      LOANS UNRETURNED    OVERDUE                                                                                                                                                  
+---------- ---------- ---------- ---------- ----------                                                                                                                                                  
+        18          8         11          7          2                                                                                                                                                  
+
+1 row selected.
+
+SQL> 
+SQL> SELECT x.CARD_NO, x.STUDENT_NAME, TO_CHAR(x.PENALTY_END_DATE, 'YYYY-MM-DD') AS PENALTY_END, x.LOAN_CNT, x.OVERDUE_CNT,
+  2  CASE WHEN x.USE_YN = 'N' THEN '이용 안 함'
+  3  	  WHEN x.PENALTY_END_DATE > TRUNC(SYSDATE) THEN '대출 정지'
+  4  	  WHEN x.OVERDUE_CNT > 0 THEN '연체 중'
+  5  	  ELSE '이용 가능' END AS STATUS
+  6  FROM (SELECT s.CARD_NO, s.STUDENT_NAME, s.USE_YN, s.PENALTY_END_DATE,
+  7  		  (SELECT COUNT(*) FROM TBL_LOAN l WHERE l.STUDENT_ID = s.STUDENT_ID AND l.RETURN_YN = 'N') AS LOAN_CNT,
+  8  		  (SELECT COUNT(*) FROM TBL_LOAN l WHERE l.STUDENT_ID = s.STUDENT_ID AND l.RETURN_YN = 'N' AND l.DUE_DATE < TRUNC(SYSDATE)) AS OVERDUE_CNT
+  9  	   FROM TBL_STUDENT s) x
+ 10  ORDER BY x.CARD_NO;
+
+CARD_NO     STUDENT_NAME                                                                                                             PENALTY_EN   LOAN_CNT OVERDUE_CNT STATUS                           
+----------- ------------------------------------------------------------------------------------------------------------------------ ---------- ---------- ----------- --------------                   
+2026-0001   정도윤                                                                                                                                       1           1 연체 중                          
+2026-0002   강하은                                                                                                                                       1           1 연체 중                          
+2026-0003   김민준                                                                                                                                       1           0 이용 가능                        
+2026-0004   이서연                                                                                                                   2026-12-06          0           0 이용 가능                        
+2026-0005   박지호                                                                                                                   2026-12-16          0           0 대출 정지                        
+2026-0006   최수아                                                                                                                                       3           0 이용 가능                        
+2026-0007   윤서준                                                                                                                                       1           0 이용 가능                        
+2026-0008   임지우                                                                                                                                       0           0 이용 안 함                       
+
+8 rows selected.
+
+SQL> 
+SQL> SELECT l.LOAN_ID, s.CARD_NO, s.STUDENT_NAME, b.BOOK_ID, b.TITLE, TO_CHAR(l.LOAN_DATE, 'YYYY-MM-DD') AS LOAN_DATE, TO_CHAR(l.DUE_DATE, 'YYYY-MM-DD') AS DUE_DATE,
+  2  CASE WHEN l.RETURN_YN = 'Y' THEN '반납완료' WHEN l.DUE_DATE < TRUNC(SYSDATE) THEN '연체' ELSE '미반납' END AS STATUS
+  3  FROM TBL_LOAN l
+  4  JOIN TBL_STUDENT s ON l.STUDENT_ID = s.STUDENT_ID
+  5  JOIN TBL_BOOK b ON l.BOOK_ID = b.BOOK_ID
+  6  ORDER BY l.LOAN_ID;
+
+   LOAN_ID CARD_NO     STUDENT_NAME                                                                                                             BOOK_ID                                                 
+---------- ----------- ------------------------------------------------------------------------------------------------------------------------ -------                                                 
+TITLE                                                                                                                                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+LOAN_DATE  DUE_DATE   STATUS                                                                                                                                                                            
+---------- ---------- ------------                                                                                                                                                                      
+         1 2026-0003   김민준                                                                                                                   813-001                                                 
+소년이 온다                                                                                                                                                                                             
+2026-11-24 2026-12-08 반납완료                                                                                                                                                                          
+                                                                                                                                                                                                        
+         2 2026-0004   이서연                                                                                                                   813-005                                                 
+아몬드                                                                                                                                                                                                  
+2026-11-26 2026-12-10 반납완료                                                                                                                                                                          
+                                                                                                                                                                                                        
+         3 2026-0005   박지호                                                                                                                   909-002                                                 
+사피엔스                                                                                                                                                                                                
+2026-11-30 2026-12-08 반납완료                                                                                                                                                                          
+                                                                                                                                                                                                        
+         4 2026-0004   이서연                                                                                                                   843-002                                                 
+해리 포터와 마법사의 돌                                                                                                                                                                                 
+2026-11-14 2026-11-24 반납완료                                                                                                                                                                          
+                                                                                                                                                                                                        
+         5 2026-0006   최수아                                                                                                                   813-004                                                 
+불편한 편의점                                                                                                                                                                                           
+2026-12-02 2026-12-16 미반납                                                                                                                                                                            
+                                                                                                                                                                                                        
+         6 2026-0007   윤서준                                                                                                                   813-006                                                 
+달러구트 꿈 백화점                                                                                                                                                                                      
+2026-12-11 2026-12-25 미반납                                                                                                                                                                            
+                                                                                                                                                                                                        
+         7 2026-0003   김민준                                                                                                                   813-001                                                 
+소년이 온다                                                                                                                                                                                             
+2026-12-10 2026-12-24 미반납                                                                                                                                                                            
+                                                                                                                                                                                                        
+         8 2026-0006   최수아                                                                                                                   843-001                                                 
+파친코                                                                                                                                                                                                  
+2026-12-12 2026-12-26 미반납                                                                                                                                                                            
+                                                                                                                                                                                                        
+         9 2026-0001   정도윤                                                                                                                   005-001                                                 
+클린 코드                                                                                                                                                                                               
+2026-11-19 2026-12-03 연체                                                                                                                                                                              
+                                                                                                                                                                                                        
+        10 2026-0002   강하은                                                                                                                   005-002                                                 
+혼자 공부하는 자바                                                                                                                                                                                      
+2026-11-22 2026-12-06 연체                                                                                                                                                                              
+                                                                                                                                                                                                        
+        11 2026-0006   최수아                                                                                                                   909-002                                                 
+사피엔스                                                                                                                                                                                                
+2026-12-09 2026-12-23 미반납                                                                                                                                                                            
+                                                                                                                                                                                                        
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT ===== D. students by STUDENT_ID =====
+===== D. students by STUDENT_ID =====
+SQL> COLUMN CARD_NO FORMAT A12
+SQL> COLUMN STUDENT_NAME FORMAT A14
+SQL> SELECT STUDENT_ID, CARD_NO, STUDENT_NAME FROM TBL_STUDENT ORDER BY STUDENT_ID;
+
+STUDENT_ID CARD_NO      STUDENT_NAME                                                                                                                                                                    
+---------- ------------ --------------                                                                                                                                                                  
+         1 2026-0001    정도윤                                                                                                                                                                          
+         2 2026-0002    강하은                                                                                                                                                                          
+         3 2026-0003    김민준                                                                                                                                                                          
+         4 2026-0004    이서연                                                                                                                                                                          
+         5 2026-0005    박지호                                                                                                                                                                          
+         6 2026-0006    최수아                                                                                                                                                                          
+         7 2026-0007    윤서준                                                                                                                                                                          
+         8 2026-0008    임지우                                                                                                                                                                          
+
+8 rows selected.
+
+SQL> 
+SQL> PROMPT ===== E. CARD_NO must equal REG_DATE year || '-' || LPAD(STUDENT_ID, 4, '0') (expect 0 rows) =====
+===== E. CARD_NO must equal REG_DATE year || '-' || LPAD(STUDENT_ID, 4, '0') (expect 0 rows) =====
+SQL> SELECT STUDENT_ID, CARD_NO, TO_CHAR(REG_DATE, 'YYYY') || '-' || LPAD(STUDENT_ID, 4, '0') AS EXPECTED
+  2  FROM TBL_STUDENT
+  3  WHERE CARD_NO <> TO_CHAR(REG_DATE, 'YYYY') || '-' || LPAD(STUDENT_ID, 4, '0');
+
+no rows selected
+
+SQL> 
+SQL> PROMPT ===== F. SEQ_STUDENT next value (NOCACHE: expect LAST_NUMBER 9 = NEXTVAL advanced once per row; 17 would mean twice) =====
+===== F. SEQ_STUDENT next value (NOCACHE: expect LAST_NUMBER 9 = NEXTVAL advanced once per row; 17 would mean twice) =====
+SQL> SELECT sequence_name, last_number FROM user_sequences WHERE sequence_name = 'SEQ_STUDENT';
+
+SEQUENCE_NAME                  LAST_NUMBER                                                                                                                                                              
+------------------------------ -----------                                                                                                                                                              
+SEQ_STUDENT                              9                                                                                                                                                              
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== G. bad CARD_NO format (expect ORA-02290 CK_STUDENT_CARD_NO) =====
+===== G. bad CARD_NO format (expect ORA-02290 CK_STUDENT_CARD_NO) =====
+SQL> INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME) VALUES (999, '12345', 'x');
+INSERT INTO TBL_STUDENT (STUDENT_ID, CARD_NO, STUDENT_NAME) VALUES (999, '12345', 'x')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKON.CK_STUDENT_CARD_NO) violated 
+
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> PROMPT ===== H. after ROLLBACK: counts unchanged (expect 18 / 8 / 11 / 7 / 2) =====
+===== H. after ROLLBACK: counts unchanged (expect 18 / 8 / 11 / 7 / 2) =====
+SQL> SELECT (SELECT COUNT(*) FROM TBL_BOOK) AS BOOKS, (SELECT COUNT(*) FROM TBL_STUDENT) AS STUDENTS, (SELECT COUNT(*) FROM TBL_LOAN) AS LOANS, (SELECT COUNT(*) FROM TBL_LOAN WHERE RETURN_YN = 'N') AS UNRETURNED, (SELECT COUNT(*) FROM TBL_LOAN WHERE RETURN_YN = 'N' AND DUE_DATE < TRUNC(SYSDATE)) AS OVERDUE FROM dual;
+
+     BOOKS   STUDENTS      LOANS UNRETURNED    OVERDUE                                                                                                                                                  
+---------- ---------- ---------- ---------- ----------                                                                                                                                                  
+        18          8         11          7          2                                                                                                                                                  
+
+1 row selected.
+
+SQL> 
+SQL> SPOOL OFF
