@@ -107,7 +107,7 @@ public class LoanDAO {
     }
 
     private static final String STUDENT_STATUS = """
-            SELECT s.STUDENT_ID, s.STUDENT_NO, s.STUDENT_NAME, s.USE_YN, s.PENALTY_END_DATE,
+            SELECT s.STUDENT_ID, s.CARD_NO, s.STUDENT_NAME, s.USE_YN, s.PENALTY_END_DATE,
                    CASE WHEN s.PENALTY_END_DATE > TRUNC(SYSDATE) THEN 1 ELSE 0 END AS PENALIZED,
                    (SELECT COUNT(*) FROM TBL_LOAN l
                     WHERE l.STUDENT_ID = s.STUDENT_ID AND l.RETURN_YN = 'N') AS LOAN_COUNT,
@@ -130,7 +130,7 @@ public class LoanDAO {
     private Student readStudentStatus(ResultSet rows) throws SQLException {
         Student student = new Student();
         student.setStudentId(rows.getInt("STUDENT_ID"));
-        student.setStudentNo(rows.getString("STUDENT_NO"));
+        student.setCardNo(rows.getString("CARD_NO"));
         student.setStudentName(rows.getString("STUDENT_NAME"));
         student.setUseYn(rows.getString("USE_YN"));
         student.setPenaltyEndDate(rows.getDate("PENALTY_END_DATE"));
@@ -195,6 +195,7 @@ public class LoanDAO {
         return findLoans("", Status.ALL, true);
     }
 
+    // 키워드는 학생 이름·도서명(대소문자 무시) 또는 학생의 대출 번호에 포함되는지 검사합니다.
     private List<Loan> findLoans(String keyword, Status status, boolean recentOnly) throws SQLException {
         String condition = switch (status) {
             case ALL -> "";
@@ -204,9 +205,11 @@ public class LoanDAO {
         };
         String sql = """
                 SELECT l.LOAN_ID, l.STUDENT_ID, l.BOOK_ID, l.LOAN_DATE, l.DUE_DATE,
-                       l.RETURN_YN, l.RETURN_DATE, s.STUDENT_NAME, s.STUDENT_NO, b.TITLE,
+                       l.RETURN_YN, l.RETURN_DATE, s.STUDENT_NAME, s.CARD_NO, b.TITLE,
                        CASE WHEN l.RETURN_YN = 'N' AND l.DUE_DATE < TRUNC(SYSDATE)
-                            THEN 1 ELSE 0 END AS OVERDUE
+                            THEN 1 ELSE 0 END AS OVERDUE,
+                       CASE WHEN l.RETURN_YN = 'N' AND l.DUE_DATE < TRUNC(SYSDATE)
+                            THEN TRUNC(SYSDATE) - TRUNC(l.DUE_DATE) ELSE 0 END AS OVERDUE_DAYS
                 FROM TBL_LOAN l
                 JOIN TBL_STUDENT s ON s.STUDENT_ID = l.STUDENT_ID
                 JOIN TBL_BOOK b ON b.BOOK_ID = l.BOOK_ID
@@ -214,7 +217,7 @@ public class LoanDAO {
                 """ + condition
                 + (keyword.isEmpty() ? "" : """
                      AND (INSTR(LOWER(s.STUDENT_NAME), LOWER(?)) > 0
-                          OR INSTR(LOWER(s.STUDENT_NO), LOWER(?)) > 0
+                          OR INSTR(s.CARD_NO, ?) > 0
                           OR INSTR(LOWER(b.TITLE), LOWER(?)) > 0)
                     """)
                 + " ORDER BY l.LOAN_DATE DESC, l.LOAN_ID DESC";
@@ -236,9 +239,10 @@ public class LoanDAO {
                     loan.setReturnYn(rows.getString("RETURN_YN"));
                     loan.setReturnDate(rows.getDate("RETURN_DATE"));
                     loan.setStudentName(rows.getString("STUDENT_NAME"));
-                    loan.setStudentNo(rows.getString("STUDENT_NO"));
+                    loan.setCardNo(rows.getString("CARD_NO"));
                     loan.setBookTitle(rows.getString("TITLE"));
                     loan.setOverdue(rows.getInt("OVERDUE") == 1);
+                    loan.setOverdueDays(rows.getInt("OVERDUE_DAYS"));
                     loans.add(loan);
                 }
             }
@@ -247,7 +251,7 @@ public class LoanDAO {
     }
 
     public List<Student> findActiveStudents() throws SQLException {
-        String sql = STUDENT_STATUS + " WHERE s.USE_YN = 'Y' ORDER BY s.STUDENT_NO";
+        String sql = STUDENT_STATUS + " WHERE s.USE_YN = 'Y' ORDER BY s.STUDENT_ID";
         List<Student> students = new ArrayList<>();
         try (Connection connection = DBUtil.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);

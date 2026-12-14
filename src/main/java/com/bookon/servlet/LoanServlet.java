@@ -89,7 +89,7 @@ public class LoanServlet extends HttpServlet {
             throws ServletException, IOException {
         int loanId = parseId(request.getParameter("loanId"), 8);
         if (loanId == 0) {
-            showError(request, response, "올바른 대출 번호를 입력하세요.");
+            showError(request, response, "반납할 대출 기록이 올바르지 않습니다.");
             return;
         }
         try {
@@ -105,7 +105,7 @@ public class LoanServlet extends HttpServlet {
                     return;
                 }
                 case NOT_FOUND -> {
-                    showError(request, response, "해당 대출 번호를 찾을 수 없습니다.");
+                    showError(request, response, "해당 대출 기록을 찾을 수 없습니다.");
                     return;
                 }
                 case FAILED -> getServletContext().log("반납 재고 복구 실패: " + loanId);

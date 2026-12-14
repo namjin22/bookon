@@ -111,17 +111,16 @@ public class StudentServlet extends HttpServlet {
     }
 
     // 입력값을 검증하고 저장합니다. 성공 후 redirect하여 새로고침 재등록을 막습니다.
+    // 대출 번호는 입력받지 않습니다. 등록할 때 DAO가 정하고, 목록으로 돌아갈 때 cardNo 파라미터로 알려 줍니다.
     private void save(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         Student student = new Student();
         String studentId = value(request, "studentId");
         boolean editing = !studentId.isEmpty();
         if (editing) student.setStudentId(parseId(studentId));
-        student.setStudentNo(value(request, "studentNo"));
         student.setStudentName(value(request, "studentName"));
         student.setPhone(value(request, "phone"));
         Map<String, String> errors = new LinkedHashMap<>();
-        validateStudentNo(errors, student.getStudentNo());
         validateText(errors, "studentName", student.getStudentName(), "이름", 30, true);
         validatePhone(errors, student.getPhone());
         request.setAttribute("student", student);
@@ -132,27 +131,42 @@ public class StudentServlet extends HttpServlet {
             return;
         }
         if (!errors.isEmpty()) {
-            request.getRequestDispatcher("/student/form.jsp").forward(request, response);
+            forwardForm(request, response, student, editing);
             return;
         }
+        String cardNo;
         try {
-            if (editing && !studentDAO.update(student)) {
-                request.setAttribute("error", "학생이 없거나 이미 삭제되었습니다.");
-                request.getRequestDispatcher("/student/form.jsp").forward(request, response);
-                return;
-            }
-            if (!editing) studentDAO.insert(student);
-        } catch (SQLException e) {
-            if (StudentDAO.isDuplicateStudentNo(e)) {
-                errors.put("studentNo", "이미 있는 학번");
+            if (editing) {
+                if (!studentDAO.update(student)) {
+                    request.setAttribute("error", "학생이 없거나 이미 삭제되었습니다.");
+                    forwardForm(request, response, student, editing);
+                    return;
+                }
+                cardNo = null;
             } else {
-                getServletContext().log("학생 저장 실패", e);
-                request.setAttribute("error", "학생을 저장하지 못했습니다. 입력 내용과 DB 연결 상태를 확인하세요.");
+                cardNo = studentDAO.insert(student);
             }
-            request.getRequestDispatcher("/student/form.jsp").forward(request, response);
+        } catch (SQLException e) {
+            getServletContext().log("학생 저장 실패", e);
+            request.setAttribute("error", "학생을 저장하지 못했습니다. 입력 내용과 DB 연결 상태를 확인하세요.");
+            forwardForm(request, response, student, editing);
             return;
         }
-        redirect(request, response, editing ? "updated" : "saved");
+        redirect(request, response, editing ? "updated" : "saved&cardNo=" + cardNo);
+    }
+
+    // 수정 화면으로 되돌아갈 때 읽기 전용 대출 번호를 다시 보여 주기 위해 DB에서 채웁니다.
+    private void forwardForm(HttpServletRequest request, HttpServletResponse response,
+            Student student, boolean editing) throws ServletException, IOException {
+        if (editing && student.getCardNo() == null) {
+            try {
+                Student saved = studentDAO.findById(student.getStudentId());
+                if (saved != null) student.setCardNo(saved.getCardNo());
+            } catch (SQLException e) {
+                getServletContext().log("학생 대출 번호 조회 실패", e);
+            }
+        }
+        request.getRequestDispatcher("/student/form.jsp").forward(request, response);
     }
 
     private void redirect(HttpServletRequest request, HttpServletResponse response, String message)
@@ -168,15 +182,6 @@ public class StudentServlet extends HttpServlet {
     private String value(HttpServletRequest request, String name) {
         String input = request.getParameter(name);
         return input == null ? "" : input.trim();
-    }
-
-    // 학번은 필수이며 숫자 4~10자리만 허용합니다.
-    private void validateStudentNo(Map<String, String> errors, String studentNo) {
-        if (studentNo.isEmpty()) {
-            errors.put("studentNo", "학번을 입력하세요.");
-        } else if (!studentNo.matches("[0-9]{4,10}")) {
-            errors.put("studentNo", "학번은 숫자 4~10자리로 입력하세요.");
-        }
     }
 
     // 연락처는 선택 입력입니다. 입력했다면 13자 이하이고 010-1234-5678 형식이어야 합니다.

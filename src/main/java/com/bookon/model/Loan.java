@@ -12,8 +12,9 @@ public class Loan {
     private Date returnDate;
     private String studentName;
     private String bookTitle;
-    private String studentNo;
+    private String cardNo;
     private boolean overdue;
+    private int overdueDays;
 
     // loanId 값을 읽습니다.
     public int getLoanId() {
@@ -105,14 +106,14 @@ public class Loan {
         this.bookTitle = bookTitle;
     }
 
-    // studentNo 값을 읽습니다.
-    public String getStudentNo() {
-        return studentNo;
+    // cardNo(학생의 대출 번호) 값을 읽습니다.
+    public String getCardNo() {
+        return cardNo;
     }
 
-    // studentNo 값을 저장합니다.
-    public void setStudentNo(String studentNo) {
-        this.studentNo = studentNo;
+    // cardNo(학생의 대출 번호) 값을 저장합니다.
+    public void setCardNo(String cardNo) {
+        this.cardNo = cardNo;
     }
 
     // overdue 값을 읽습니다.
@@ -123,5 +124,15 @@ public class Loan {
     // overdue 값을 저장합니다.
     public void setOverdue(boolean overdue) {
         this.overdue = overdue;
+    }
+
+    // 미반납 연체 건의 연체일수(오늘 - 반납 예정일)입니다. 연체가 아니면 0입니다.
+    public int getOverdueDays() {
+        return overdueDays;
+    }
+
+    // overdueDays 값을 저장합니다.
+    public void setOverdueDays(int overdueDays) {
+        this.overdueDays = overdueDays;
     }
 }

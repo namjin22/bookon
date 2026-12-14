@@ -17,7 +17,8 @@ public class Student {
     public int getOverdueCount() { return overdueCount; }
     public void setOverdueCount(int overdueCount) { this.overdueCount = overdueCount; }
     private int studentId;
-    private String studentNo;
+    // 대출 번호 (등록연도-순번, 예: 2026-0007). 등록할 때 StudentDAO가 정하고 바꾸지 않습니다.
+    private String cardNo;
     private String studentName;
     private String phone;
     private String useYn;
@@ -33,14 +34,14 @@ public class Student {
         this.studentId = studentId;
     }
 
-    // studentNo 값을 읽습니다.
-    public String getStudentNo() {
-        return studentNo;
+    // cardNo(대출 번호) 값을 읽습니다.
+    public String getCardNo() {
+        return cardNo;
     }
 
-    // studentNo 값을 저장합니다.
-    public void setStudentNo(String studentNo) {
-        this.studentNo = studentNo;
+    // cardNo(대출 번호) 값을 저장합니다.
+    public void setCardNo(String cardNo) {
+        this.cardNo = cardNo;
     }
 
     // studentName 값을 읽습니다.
