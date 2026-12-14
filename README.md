@@ -37,6 +37,7 @@
    - v3(대출 번호)부터 `TBL_STUDENT`의 학번 컬럼이 대출 번호(`CARD_NO`)로 바뀌었다. 예전 DB를 쓰던 PC는 `01`부터 다시 실행한다.
    - `02`는 데이터를 지우고 다시 넣으므로 `01` 없이 다시 실행해도 된다. 날짜가 오늘 기준으로 들어가므로 **시연 직전에 다시 실행**한다. 끝나면 도서 18, 학생 8, 대출 11(미반납 7, 연체 2)이어야 한다.
    - 목록 화면의 페이지 나누기(15건씩)를 보려면 `02` 다음에 `04_more_sample_data.sql`을 실행한다 (선택). 도서 114종, 학생 22명이 더해져 도서 132, 학생 30이 되고, 대출 11건은 그대로다. 추가 도서의 KDC 번호·출판사는 AI가 붙인 값이라 실제 판본과 다를 수 있다.
+   - 팀원 4명(이남진, 양은준, 임규범, 박시온)을 학생으로 넣으려면 `04` 다음에 `05_team_students.sql`을 실행한다 (선택, 연락처 없음). 학생이 34명이 되고, 화면에서 새로 등록하면 그다음 대출 번호를 받는다.
    - `03_loan_return.sql`은 실행용이 아니라 `LoanDAO`가 쓰는 대출·반납 SQL을 설명하는 문서다.
 3. `src/main/java/db.properties.example`을 같은 폴더에 `db.properties`로 복사하고 `db.url`, `db.user`, `db.password`, `db.driver` 값을 넣는다. (커밋하지 않는다. 비밀번호는 README·발표자료·캡처에 쓰지 않는다.)
 4. Eclipse에서 이 레포를 가져온다. (File → Import → Git → Projects from Git, 이미 클론했다면 Existing Projects into Workspace) 프로젝트 설정(`.project`, `.classpath`, `.settings`)과 `WEB-INF/lib`의 jar(ojdbc6, Jakarta JSTL)는 레포에 들어 있다.
@@ -57,6 +58,8 @@ vercel.json           Vercel 빌드 설정 (web-demo)
 ```
 
 ## 체험 데모 (Vercel)
+
+**https://bookon-gamma.vercel.app/**
 
 Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 브라우저 안에서 흉내 내는 정적 데모를 따로 올린다. 데이터는 방문자 브라우저에만 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.
 자세한 구조와 배포 방법은 [web-demo/README.md](web-demo/README.md).
