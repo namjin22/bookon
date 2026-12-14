@@ -8,7 +8,7 @@
 (function () {
     "use strict";
 
-    const STORAGE_KEY = "bookon-demo-v4";
+    const STORAGE_KEY = "bookon-demo-v5";
     const MAX_LOAN_COUNT = 3;
     const PAGE_SIZE = 15, PAGE_WINDOW = 2; // Pager.java 와 같은 값
     const app = () => document.getElementById("app");

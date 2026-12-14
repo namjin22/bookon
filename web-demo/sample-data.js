@@ -1,4 +1,4 @@
-/* 데모 샘플 데이터: sql/02_sample_data.sql + sql/04_more_sample_data.sql 과 같은 내용.
+/* 데모 샘플 데이터: sql/02_sample_data.sql + 04_more_sample_data.sql + 05_team_students.sql 과 같은 내용.
  * 날짜는 오늘 기준 며칠 전·후(reg, loan, due, ret, penalty)로 적는다. 학생은 이 순서대로 STUDENT_ID 1, 2, 3 … 을 받는다. */
 window.BOOKON_SAMPLE = {"students":[
 {"name":"정도윤","phone":"010-4821-1012","useYn":"Y","reg":-70,"penalty":null},
@@ -30,7 +30,11 @@ window.BOOKON_SAMPLE = {"students":[
 {"name":"노건우","phone":"010-7718-3046","useYn":"Y","reg":-9,"penalty":null},
 {"name":"심가을","phone":"010-4482-9150","useYn":"Y","reg":-8,"penalty":null},
 {"name":"남하람","phone":"010-5039-2614","useYn":"Y","reg":-6,"penalty":null},
-{"name":"류승현","phone":"010-8826-4473","useYn":"N","reg":-4,"penalty":null}],"books":[
+{"name":"류승현","phone":"010-8826-4473","useYn":"N","reg":-4,"penalty":null},
+{"name":"이남진","phone":null,"useYn":"Y","reg":-2,"penalty":null},
+{"name":"양은준","phone":null,"useYn":"Y","reg":-2,"penalty":null},
+{"name":"임규범","phone":null,"useYn":"Y","reg":-2,"penalty":null},
+{"name":"박시온","phone":null,"useYn":"Y","reg":-2,"penalty":null}],"books":[
 {"bookId":"813-001","title":"소년이 온다","author":"한강","publisher":"창비","totalQty":3,"availQty":2,"useYn":"Y","reg":-90},
 {"bookId":"813-002","title":"채식주의자","author":"한강","publisher":"창비","totalQty":2,"availQty":2,"useYn":"Y","reg":-90},
 {"bookId":"813-003","title":"82년생 김지영","author":"조남주","publisher":"민음사","totalQty":2,"availQty":2,"useYn":"Y","reg":-90},
