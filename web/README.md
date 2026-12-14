@@ -11,7 +11,7 @@
 | 주소 | 누가 | 할 수 있는 일 |
 |---|---|---|
 | `/` | 누구나 | 프로젝트 소개: 하는 일, 대출 확인 순서, 두 버전(과제·온라인), ERD, 팀. 현황 숫자는 DB에서 바로 읽는다. |
-| `/library/` | 누구나 | 도서관 현황(보유·대출 가능·대출 중·연체 권수), 새로 들어온 도서, 도서 검색(도서명·저자·도서 코드). 읽기 전용이고 학생 이름·대출 번호 같은 개인정보는 보이지 않는다. |
+| `/library/` | 누구나 | 첫 화면 검색창, 도서관 현황(보유·대출 가능·대출 중·연체 권수), 분야별(KDC 주류 0~9) 둘러보기, 새로 들어온 도서, 도서 검색(도서명·저자·도서 코드 + 분야). 읽기 전용이고 학생 이름·대출 번호 같은 개인정보는 보이지 않는다. |
 | `/admin/` | 관리자 | 비밀번호로 로그인한 뒤 과제 버전과 같은 홈·도서·학생·대출 화면. 등록·수정·삭제·대출·반납, 샘플 데이터로 초기화. 도서·학생 목록의 **대출** 버튼을 누르면 그 도서(학생)가 미리 골라진 대출 등록 칸으로 간다. |
 
 ## 구조
@@ -21,14 +21,14 @@
 | `index.html`, `intro.js` | 소개 페이지 (정적 HTML, 현황 숫자만 API로 채움) |
 | `library/index.html`, `admin/index.html` | 도서관(공개) 화면, 관리자 화면 껍데기 (`<body data-mode>`로 구분) |
 | `client.js` | 해시 라우팅(`#/books` …), API 호출, 화면 그리기. 마크업·문구는 JSP와 같다 |
-| `web.css` | 온라인 버전에만 있는 요소(소개 페이지, 로그인, 로그아웃 버튼, 로딩 표시) |
+| `web.css` | 온라인 버전 디자인. `style.css` 위에 덮어써서 온라인 버전만 바뀐다 (과제 버전 화면은 그대로). 분야별 책등 색, 현황 카드, 도서관 첫 화면, 소개 페이지 |
 | `server/service.js` | 업무 규칙과 SQL. `BookDAO`·`StudentDAO`·`LoanDAO`와 각 Servlet의 검증을 Postgres로 옮겼다 |
 | `server/app.js` | `/api/*` 라우팅, 관리자 로그인(세션 쿠키), 오류 응답 |
 | `server/db.js` | Postgres 연결, 테이블 만들기(`sql/01`과 같은 제약), 샘플 데이터 넣기 |
 | `server/sample-data.js` | 샘플: `sql/02` + `04` + `05`와 같은 내용에 온라인 버전 전용 학생 100명·도서 100종을 더했다 (도서 232, 학생 134, 대출 11). 추가분은 과제 버전 SQL에는 없다. |
 | `server/rules.js` | 공통 규칙 값(최대 3권, 15건씩, 한국 날짜, 조사 처리) |
 | `../api/index.js` | Vercel 함수 입구. 환경 변수를 읽어 `server/app.js`에 넘긴다 |
-| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을, ERD는 `docs/erd.png`를 그대로 복사한다 |
+| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을, ERD는 `docs/erd.png`를, 글꼴은 `node_modules/pretendard`(SIL OFL 1.1)를 그대로 복사한다 |
 | `dev-server.mjs` | 로컬 실행 (`npm run dev`) |
 | `test/api.test.mjs` | API 전체 테스트 (`npm test`, 내장 Postgres로 돈다) |
 
@@ -41,6 +41,7 @@
 - 삭제 제한: 대출 중인 도서, 미반납 대출이 있는 학생은 삭제하지 않음 (`USE_YN = 'N'`)
 - 목록 15건씩, 페이지 번호 앞뒤 2개
 - 날짜는 서버 위치와 관계없이 한국 시간 기준
+- 온라인 버전에만 있는 것: 분야 필터(`/api/books?cls=8`)와 분야별 집계(`/api/categories`). 분야는 도서 코드 첫 자리(KDC 주류)다.
 
 ### 동시성과 보안
 
