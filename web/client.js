@@ -222,7 +222,7 @@
             + (configured ? "" : '<p class="message message-error">관리자 비밀번호가 아직 설정되지 않았습니다. Vercel 환경 변수 ADMIN_PASSWORD를 넣고 다시 배포하세요.</p>')
             + '<form data-action="login" data-disable-submit novalidate>'
             + '<div class="form-group"><label for="password">비밀번호</label><input class="form-input" id="password" name="password" type="password" autocomplete="current-password" data-validate="required" required aria-describedby="password-error"' + (configured ? "" : " disabled") + '><span class="form-error" id="password-error"></span></div>'
-            + '<div class="form-actions"><a class="button button-secondary" href="/">공개 화면</a><button class="button button-primary" type="submit"' + (configured ? "" : " disabled") + ">로그인</button></div>"
+            + '<div class="form-actions"><a class="button button-secondary" href="/library/">도서관 화면</a><button class="button button-primary" type="submit"' + (configured ? "" : " disabled") + ">로그인</button></div>"
             + "</form></div></section>";
     }
 

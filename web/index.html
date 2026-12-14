@@ -3,28 +3,148 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Book On</title>
-<meta name="description" content="Book On 도서관: 대출 현황과 도서 찾기">
+<title>Book On · 학교 도서실 대출 관리</title>
+<meta name="description" content="Book On은 학교 도서실의 도서·학생·대출·반납을 관리하는 웹 애플리케이션입니다. 응용프로그래밍 개발 2학기 팀 프로젝트.">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-<!-- css/style.css, js/app.js, img/ 는 빌드할 때 src/main/webapp 에서 그대로 복사한다 (web/build.mjs) -->
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/web.css">
-<script src="/js/app.js" defer></script>
-<script src="/client.js" defer></script>
+<script src="/intro.js" defer></script>
 </head>
-<body data-mode="public">
-<a class="skip-link" href="#app">본문으로 건너뛰기</a>
+<body class="intro">
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <header class="header"><div class="header-inner">
-<a class="brand" href="#/main" aria-label="Book On 홈"><span class="brand-mark" aria-hidden="true">Book<span class="on"><span class="brand-switch"></span>n</span></span><span class="brand-sub" aria-hidden="true">도서 대출 관리</span></a>
+<a class="brand" href="/" aria-label="Book On 소개"><span class="brand-mark" aria-hidden="true">Book<span class="on"><span class="brand-switch"></span>n</span></span><span class="brand-sub" aria-hidden="true">학교 도서실 대출 관리</span></a>
 <nav class="nav" aria-label="주 메뉴">
-<a class="nav-link" data-menu="main" href="#/main">홈</a>
-<a class="nav-link" data-menu="book" href="#/books">도서</a>
+<a class="nav-link active" href="/" aria-current="page">소개</a>
+<a class="nav-link" href="/library/">도서관</a>
+<a class="nav-link" href="/admin/">관리자</a>
 </nav>
 </div></header>
-<main class="container" id="app" tabindex="-1"><noscript><p class="message message-error">JavaScript를 켜야 볼 수 있습니다.</p></noscript></main>
+
+<main id="main" tabindex="-1">
+
+<section class="hero"><div class="intro-inner hero-inner">
+  <div class="hero-text">
+    <p class="eyebrow">응용프로그래밍 개발 2학기 팀 프로젝트</p>
+    <h1 class="hero-title">학교 도서실 대출을<br>한 화면에서</h1>
+    <p class="hero-lead">Book On은 도서실의 책, 학생, 대출과 반납을 관리하는 웹 애플리케이션입니다. 학생마다 대출 번호를 주고, 빌려 주기 전에 대출할 수 있는 학생인지 먼저 확인합니다.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="/library/">도서관 둘러보기</a>
+      <a class="button button-secondary" href="/admin/">관리자 화면</a>
+      <a class="button button-ghost" href="https://github.com/namjin22/bookon" rel="noopener">GitHub</a>
+    </div>
+  </div>
+  <div class="library-card" aria-label="대출증 예시">
+    <div class="library-card-top"><span class="brand-mark" aria-hidden="true">Book<span class="on"><span class="brand-switch"></span>n</span></span><span class="library-card-kind">대출증</span></div>
+    <div class="library-card-no">2026-0003</div>
+    <div class="library-card-name">김민준</div>
+    <dl class="library-card-rows">
+      <div><dt>대출</dt><dd>1 / 3권</dd></div>
+      <div><dt>상태</dt><dd><span class="badge badge-success">이용 가능</span></dd></div>
+    </dl>
+    <p class="library-card-note">등록연도-순번. 처음 등록할 때 자동으로 받고 바뀌지 않습니다.</p>
+  </div>
+</div></section>
+
+<section class="live" aria-labelledby="live-title" hidden><div class="intro-inner">
+  <h2 class="sr-only" id="live-title">지금 도서관</h2>
+  <div class="summary">
+    <a class="summary-item" href="/library/#/books"><div class="summary-label">보유 도서</div><div class="summary-value"><span data-live="totalQty">-</span><small>권</small></div></a>
+    <a class="summary-item" href="/library/#/books"><div class="summary-label">대출 가능</div><div class="summary-value"><span data-live="availQty">-</span><small>권</small></div></a>
+    <div class="summary-item"><div class="summary-label">대출 중</div><div class="summary-value"><span data-live="loaned">-</span><small>권</small></div></div>
+    <div class="summary-item" data-live-alert><div class="summary-label">연체</div><div class="summary-value"><span data-live="overdue">-</span><small>권</small></div></div>
+  </div>
+  <p class="live-note">온라인 버전 DB의 지금 값입니다.</p>
+</div></section>
+
+<section class="intro-section" aria-labelledby="features-title"><div class="intro-inner">
+  <h2 class="section-title" id="features-title">하는 일</h2>
+  <div class="feature-grid">
+    <article class="feature">
+      <h3>도서</h3>
+      <p>한국십진분류(KDC) 3자리를 넣으면 같은 분류 안에서 일련번호를 붙여 도서 코드를 만듭니다. <span class="code">813</span> → <span class="code">813-001</span></p>
+      <p class="feature-sub">도서명·저자·도서 코드로 찾고, 대출 중인 책은 삭제할 수 없습니다.</p>
+    </article>
+    <article class="feature">
+      <h3>학생과 대출 번호</h3>
+      <p>학번 대신 대출 번호를 씁니다. 등록하면 <span class="card-no">2026-0031</span>처럼 등록연도와 순번으로 자동으로 정해집니다.</p>
+      <p class="feature-sub">대출 번호나 이름으로 찾고, 미반납 대출이 있는 학생은 삭제할 수 없습니다.</p>
+    </article>
+    <article class="feature">
+      <h3>대출과 반납</h3>
+      <p>한 사람이 최대 3권까지 빌립니다. 반납 예정일은 1주·2주·3주 버튼으로 고르고, 반납하면 재고가 바로 돌아옵니다.</p>
+      <p class="feature-sub">전체·대출 중·연체·반납으로 나눠 보고, 15건씩 페이지를 넘깁니다.</p>
+    </article>
+    <article class="feature">
+      <h3>연체와 대출 정지</h3>
+      <p>늦게 반납하면 늦은 날수만큼 대출이 정지됩니다. 이미 정지 중이면 끝나는 날에 이어 붙입니다.</p>
+      <p class="feature-sub">예: 12월 14일에 11일 늦게 반납 → 12월 25일부터 다시 대출 가능</p>
+    </article>
+  </div>
+</div></section>
+
+<section class="intro-section intro-band" aria-labelledby="flow-title"><div class="intro-inner">
+  <h2 class="section-title" id="flow-title">빌려 주기 전에 확인하는 순서</h2>
+  <p class="section-lead">앞에서 걸리면 거기서 멈추고 이유를 보여 줍니다. 마지막까지 통과해야 대출이 등록됩니다.</p>
+  <ol class="flow">
+    <li><span class="flow-no">1</span><strong>이용 중지</strong><span>삭제된 학생인가</span></li>
+    <li><span class="flow-no">2</span><strong>대출 정지</strong><span>정지 기간이 남았나</span></li>
+    <li><span class="flow-no">3</span><strong>연체</strong><span>늦은 책이 있나</span></li>
+    <li><span class="flow-no">4</span><strong>한도</strong><span>3권을 다 빌렸나</span></li>
+    <li><span class="flow-no">5</span><strong>재고</strong><span>빌릴 책이 남았나</span></li>
+    <li class="flow-done"><span class="flow-no" aria-hidden="true">✓</span><strong>대출 등록</strong><span>재고 1권 줄이기</span></li>
+  </ol>
+</div></section>
+
+<section class="intro-section" aria-labelledby="stack-title"><div class="intro-inner">
+  <h2 class="section-title" id="stack-title">두 가지 버전</h2>
+  <div class="version-grid">
+    <article class="version">
+      <p class="version-kind">과제 제출 버전</p>
+      <h3>JSP · Servlet · Oracle</h3>
+      <ul>
+        <li>JDK 21, Apache Tomcat 10.1, Eclipse Dynamic Web Project</li>
+        <li>Servlet이 요청을 받고 DAO가 JDBC로 Oracle 11g XE에 접근, 결과는 JSP로 그림</li>
+        <li>대출·반납은 트랜잭션 하나로 처리하고 학생 행을 잠가 한도를 지킴</li>
+        <li>팀원 각자의 PC에서 실행해 시연</li>
+      </ul>
+    </article>
+    <article class="version">
+      <p class="version-kind">온라인 버전 (이 사이트)</p>
+      <h3>Vercel 함수 · Postgres</h3>
+      <ul>
+        <li>같은 화면(CSS·JS)과 같은 규칙을 Node.js 함수와 Postgres(Neon)로 옮김</li>
+        <li><a href="/library/">도서관</a>은 누구나 읽기 전용으로, <a href="/admin/">관리자</a>는 로그인 후 등록·대출·반납</li>
+        <li>입력한 데이터는 서버 DB에 저장되어 어디서 열어도 같음</li>
+        <li>main 브랜치에 push 하면 자동으로 다시 배포</li>
+      </ul>
+    </article>
+  </div>
+</div></section>
+
+<section class="intro-section intro-band" aria-labelledby="erd-title"><div class="intro-inner">
+  <h2 class="section-title" id="erd-title">데이터 구조</h2>
+  <p class="section-lead">학생(TBL_STUDENT)과 도서(TBL_BOOK)를 대출(TBL_LOAN)이 잇습니다. 삭제는 실제로 지우지 않고 사용 여부(USE_YN)만 바꿔 대출 기록을 남깁니다.</p>
+  <figure class="erd">
+    <a href="/img/erd.png"><img src="/img/erd.png" width="1900" height="1120" alt="ERD: TBL_STUDENT, TBL_BOOK, TBL_LOAN 세 테이블과 관계" loading="lazy"></a>
+  </figure>
+</div></section>
+
+<section class="intro-section" aria-labelledby="team-title"><div class="intro-inner">
+  <h2 class="section-title" id="team-title">만든 사람</h2>
+  <ul class="team">
+    <li><strong>이남진</strong><span class="team-role">팀장 · 통합</span><span>계약 문서, 통합, 발표</span><a class="code" href="https://github.com/namjin22" rel="noopener">@namjin22</a></li>
+    <li><strong>양은준</strong><span class="team-role">DB</span><span>테이블 설계, 샘플 데이터, SQL 검증</span><a class="code" href="https://github.com/yangeunjun00" rel="noopener">@yangeunjun00</a></li>
+    <li><strong>임규범</strong><span class="team-role">화면</span><span>JSP, CSS, JavaScript</span><a class="code" href="https://github.com/Beom09" rel="noopener">@Beom09</a></li>
+    <li><strong>박시온</strong><span class="team-role">Java · Servlet</span><span>DAO, Servlet, 검증</span><a class="code" href="https://github.com/sxonz" rel="noopener">@sxonz</a></li>
+  </ul>
+</div></section>
+
+</main>
+
 <footer class="footer"><div class="footer-inner">
-<span>Book On · 도서 대출 관리</span>
-<a class="footer-link" href="/admin/">관리자</a>
+<span>Book On · 응용프로그래밍 개발 2학기 팀 프로젝트</span>
+<a class="footer-link" href="https://github.com/namjin22/bookon" rel="noopener">GitHub</a>
 </div></footer>
 </body>
 </html>

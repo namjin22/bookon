@@ -1,4 +1,4 @@
-// 로컬 실행: npm run dev → http://localhost:8098/ (공개 화면), http://localhost:8098/admin/ (관리자)
+// 로컬 실행: npm run dev → http://localhost:8098/ (소개), /library/ (도서관, 공개), /admin/ (관리자)
 // DATABASE_URL 이 있으면 그 Postgres 를, 없으면 PGlite(내장 Postgres)를 web/.pglite 폴더에 만들어 쓴다.
 // ADMIN_PASSWORD 가 없으면 로컬 전용 비밀번호 bookon-local 을 쓴다.
 import { createServer } from "node:http";
@@ -27,13 +27,13 @@ const api = createHandler({ db: await localDatabase(), adminPassword, secureCook
 // vercel.json 의 headers 와 같은 보안 헤더
 const vercel = JSON.parse(await readFile(join(here, "..", "vercel.json"), "utf8"));
 const headers = vercel.headers.find((h) => h.source === "/(.*)").headers;
-const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml" };
+const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png" };
 
 createServer(async (req, res) => {
     for (const { key, value } of headers) res.setHeader(key, value);
     const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
     if (path === "/api" || path.startsWith("/api/")) return api(req, res);
-    let file = normalize(join(dist, path === "/admin" ? "/admin/index.html" : path.endsWith("/") ? path + "index.html" : path));
+    let file = normalize(join(dist, path === "/admin" || path === "/library" ? path + "/index.html" : path.endsWith("/") ? path + "index.html" : path));
     if (!file.startsWith(dist + sep)) file = join(dist, "index.html");
     try {
         const body = await readFile(file);

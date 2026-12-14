@@ -12,7 +12,8 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api?__path=:path*" },
-    { "source": "/admin", "destination": "/admin/index.html" }
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/library", "destination": "/library/index.html" }
   ],
   "headers": [
     {

@@ -11,6 +11,8 @@ const dist = join(web, "dist");
 
 const files = [
     [join(web, "index.html"), "index.html"],
+    [join(web, "intro.js"), "intro.js"],
+    [join(web, "library", "index.html"), "library/index.html"],
     [join(web, "admin", "index.html"), "admin/index.html"],
     [join(web, "client.js"), "client.js"],
     [join(web, "web.css"), "web.css"],
@@ -18,6 +20,7 @@ const files = [
     [join(webapp, "js", "app.js"), "js/app.js"],
     [join(webapp, "img", "favicon.svg"), "img/favicon.svg"],
     [join(webapp, "img", "logo.svg"), "img/logo.svg"],
+    [join(web, "..", "docs", "erd.png"), "img/erd.png"],
 ];
 
 rmSync(dist, { recursive: true, force: true });
