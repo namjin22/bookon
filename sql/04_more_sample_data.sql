@@ -1,7 +1,7 @@
 -- Book On 추가 샘플 데이터 (선택). 01 → 02 를 실행한 다음에 실행한다.
 -- 02의 학생 8명·대출 11건은 그대로 두고 도서 114종, 학생 22명을 더한다. 추가 도서는 대출 기록이 없으므로 AVAIL_QTY = TOTAL_QTY.
 -- 실행 후 대출 번호: 02의 학생이 -0001 ~ -0008, 여기서 더한 학생이 -0009 ~ -0030. 화면에서 새로 등록하면 -0031부터 받는다.
--- 도서의 KDC 분류번호와 출판사는 AI가 붙인 값이다. 실제 판본과 다를 수 있으니 발표 자료에 쓰기 전에 확인한다 (docs/contract.md §8-3).
+-- 도서의 KDC 분류번호와 출판사는 AI가 붙인 값이다. 실제 판본과 다를 수 있다 (docs/contract.md §8-3).
 SET DEFINE OFF
 
 INSERT INTO TBL_BOOK (BOOK_ID, TITLE, AUTHOR, PUBLISHER, TOTAL_QTY, AVAIL_QTY, USE_YN, REG_DATE) VALUES ('813-007', '작별하지 않는다', '한강', '문학동네', 2, 2, 'Y', TRUNC(SYSDATE) - 85);
