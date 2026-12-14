@@ -28,7 +28,7 @@
 | `server/sample-data.js` | 샘플: `sql/02` + `04` + `05`와 같은 내용에 온라인 버전 전용 학생 100명·도서 100종을 더했다 (도서 232, 학생 134, 대출 11). 추가분은 과제 버전 SQL에는 없다. |
 | `server/rules.js` | 공통 규칙 값(최대 3권, 15건씩, 한국 날짜, 조사 처리) |
 | `../api/index.js` | Vercel 함수 입구. 환경 변수를 읽어 `server/app.js`에 넘긴다 |
-| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을, ERD는 `docs/erd.png`를, 글꼴은 `node_modules/pretendard`(SIL OFL 1.1)를 그대로 복사한다 |
+| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을, ERD는 `docs/erd.png`를, 앱 아이콘은 `web/img/`를, 글꼴은 `node_modules/pretendard`(SIL OFL 1.1)를 그대로 복사한다 |
 | `dev-server.mjs` | 로컬 실행 (`npm run dev`) |
 | `test/api.test.mjs` | API 전체 테스트 (`npm test`, 내장 Postgres로 돈다) |
 
