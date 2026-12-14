@@ -50,4 +50,11 @@ sql/                  DB 스크립트 (1번)
 src/main/java/        Java: model, dao, servlet, filter, util (3번)
 src/main/webapp/      JSP, css, js, WEB-INF/lib (2번)
 docs/                 계약, HITL 기록, 발표·제출 자료 (팀장)
+web-demo/             Vercel 체험 데모 (정적, 화면 CSS·JS는 src/main/webapp 원본을 빌드 때 복사)
+vercel.json           Vercel 빌드 설정 (web-demo)
 ```
+
+## 체험 데모 (Vercel)
+
+Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 브라우저 안에서 흉내 내는 정적 데모를 따로 올린다. 데이터는 방문자 브라우저에만 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.
+자세한 구조와 배포 방법은 [web-demo/README.md](web-demo/README.md).
