@@ -1,9 +1,9 @@
-# 프로젝트 기록 초안 — BookOn 도서 대출 관리
+# 프로젝트 기록 초안 — Book On
 
 > 한글(.hwpx) 제출 양식에 옮겨 쓰기 위한 초안이다. 양식의 항목 이름이 다르면 아래 내용을 해당 칸에 나눠 넣는다. `(입력)`은 사람이 채울 곳이다.
 
 ## 1. 프로젝트 개요
-- 이름: BookOn — 도서 대출 관리 시스템
+- 이름: Book On (도서 대출 관리)
 - 목적: 도서와 학생을 관리하고, 대출·반납·연체를 한곳에서 처리하는 웹 애플리케이션
 - 기간: (입력) ~ (입력)
 - 환경: JDK 21, Apache Tomcat 10.1, Eclipse Dynamic Web Project, JSP + Jakarta JSTL 3.0, JDBC(ojdbc6), Oracle 11g XE

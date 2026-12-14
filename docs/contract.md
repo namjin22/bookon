@@ -14,17 +14,19 @@
 | URL | 방식 | 입력 | 결과 |
 |---|---|---|---|
 | `/main` | GET | | request: `totalBookCount`, `availableBookCount`, `loanedCount`, `overdueCount`, `recentLoans` |
-| `/book/list` | GET | `keyword` | request: `books` |
+| `/book/list` | GET | `keyword`(도서명·저자·도서 코드), `page` | request: `books`(현재 페이지), `pager` |
 | `/book/form` | GET | `id`(수정일 때만) | request: `book`(수정일 때만) |
 | `/book/save` | POST | `bookId`(수정일 때만), `title`, `author`, `publisher`, `totalQty` | 성공: redirect `/book/list?msg=saved` 또는 `updated` / 실패: form.jsp로 forward + `errors`, `book`, `totalQtyInput` |
 | `/book/delete` | POST | `bookId` | redirect `/book/list?msg=deleted` |
-| `/student/list` | GET | `keyword`(이름 또는 대출 번호) | request: `students` |
+| `/student/list` | GET | `keyword`(이름 또는 대출 번호), `page` | request: `students`(현재 페이지), `pager` |
 | `/student/form` | GET | `id`(수정일 때만) | request: `student`(수정일 때만) |
 | `/student/save` | POST | `studentId`(수정일 때만), `studentName`, `phone` | 성공: redirect `/student/list?msg=saved&cardNo=부여된 대출 번호` 또는 `msg=updated` / 실패: 도서와 같은 방식 |
 | `/student/delete` | POST | `studentId` | redirect `/student/list?msg=deleted` |
-| `/loan/list` | GET | `keyword`(도서명·학생 이름·대출 번호), `status`(`ALL`/`UNRETURNED`/`OVERDUE`/`RETURNED`) | request: `loans`, `activeStudents`, `availableBooks` |
+| `/loan/list` | GET | `keyword`(도서명·학생 이름·대출 번호), `status`(`ALL`/`UNRETURNED`/`OVERDUE`/`RETURNED`), `page` | request: `loans`(현재 페이지), `pager`, `statusFilter`(실제로 적용한 상태), `activeStudents`, `availableBooks` |
 | `/loan/borrow` | POST | `studentId`, `bookId`, `dueDate`(yyyy-MM-dd) | 성공: redirect `/loan/list?msg=borrowed` / 실패: forward + `error` |
 | `/loan/return` | POST | `loanId` | redirect `/loan/list?msg=returned` 또는 `alreadyReturned` |
+
+목록 세 곳은 `util.Pager`로 15건씩 나눈다. `page`가 없거나 숫자가 아니면 1페이지, 범위를 넘으면 마지막 페이지를 보여 준다. 페이지 번호는 `WEB-INF/include/pager.jspf`가 그리며 검색어와 상태를 유지한다.
 
 ## 3. 메시지
 

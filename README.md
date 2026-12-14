@@ -1,6 +1,6 @@
-# BookOn — 도서 대출 관리
+# Book On
 
-응용프로그래밍 개발 2학기 팀 프로젝트. 도서·학생·대출·반납을 관리하는 웹 애플리케이션.
+응용프로그래밍 개발 2학기 팀 프로젝트. 학교 도서실의 도서·학생·대출·반납을 관리하는 웹 애플리케이션.
 
 - 스택: Eclipse Dynamic Web Project, Tomcat, Java, JSP/Servlet, JDBC, Oracle 11g XE, HTML/CSS/JS
 - 개발·시연 환경(전원 동일하게 맞춘다): **JDK 21 + Apache Tomcat 10.1 + Eclipse (Dynamic Web Project, Tomcat v10.1 런타임)**
@@ -36,6 +36,8 @@
    - `02_sample_data.sql`은 UTF-8 파일이다. cmd에서 `sqlplus`를 켜기 전에 같은 창에서 `set NLS_LANG=KOREAN_KOREA.AL32UTF8`을 먼저 입력한 뒤 `bookon`으로 접속해 `@sql/02_sample_data.sql`을 실행해야 한글이 깨지지 않는다.
    - v3(대출 번호)부터 `TBL_STUDENT`의 학번 컬럼이 대출 번호(`CARD_NO`)로 바뀌었다. 예전 DB를 쓰던 PC는 `01`부터 다시 실행한다.
    - `02`는 데이터를 지우고 다시 넣으므로 `01` 없이 다시 실행해도 된다. 날짜가 오늘 기준으로 들어가므로 **시연 직전에 다시 실행**한다. 끝나면 도서 18, 학생 8, 대출 11(미반납 7, 연체 2)이어야 한다.
+   - 목록 화면의 페이지 나누기(15건씩)를 보려면 `02` 다음에 `04_more_sample_data.sql`을 실행한다 (선택). 도서 114종, 학생 22명이 더해져 도서 132, 학생 30이 되고, 대출 11건은 그대로다. 추가 도서의 KDC 번호·출판사는 AI가 붙인 값이라 실제 판본과 다를 수 있다.
+   - `03_loan_return.sql`은 실행용이 아니라 `LoanDAO`가 쓰는 대출·반납 SQL을 설명하는 문서다.
 3. `src/main/java/db.properties.example`을 같은 폴더에 `db.properties`로 복사하고 `db.url`, `db.user`, `db.password`, `db.driver` 값을 넣는다. (커밋하지 않는다. 비밀번호는 README·발표자료·캡처에 쓰지 않는다.)
 4. Eclipse에서 이 레포를 가져온다. (File → Import → Git → Projects from Git, 이미 클론했다면 Existing Projects into Workspace) 프로젝트 설정(`.project`, `.classpath`, `.settings`)과 `WEB-INF/lib`의 jar(ojdbc6, Jakarta JSTL)는 레포에 들어 있다.
 5. Servers 탭에서 Tomcat v10.1 서버를 만들고 프로젝트를 올린 뒤 Run on Server로 실행한다. Oracle XE가 8080 포트를 쓰는 PC에서는 Tomcat HTTP 포트를 8081로 바꾼다.
@@ -50,7 +52,7 @@ sql/                  DB 스크립트 (1번)
 src/main/java/        Java: model, dao, servlet, filter, util (3번)
 src/main/webapp/      JSP, css, js, WEB-INF/lib (2번)
 docs/                 계약, HITL 기록, 발표·제출 자료 (팀장)
-web-demo/             Vercel 체험 데모 (정적, 화면 CSS·JS는 src/main/webapp 원본을 빌드 때 복사)
+web-demo/             Vercel 체험 데모 (정적, 화면 CSS·JS·이미지는 src/main/webapp 원본을 빌드 때 복사)
 vercel.json           Vercel 빌드 설정 (web-demo)
 ```
 
