@@ -65,6 +65,7 @@ export function createHandler({ db, adminPassword, secureCookie, today = () => s
         ["GET", /^\/summary$/, () => service.summary(db, t()), false],
         ["GET", /^\/books$/, (req, res, body, q) => service.listBooks(db, t(), q), false],
         ["GET", /^\/books\/recent$/, () => service.recentBooks(db), false],
+        ["GET", /^\/categories$/, () => service.categories(db), false],
 
         ["GET", /^\/books\/([0-9]{3}-[0-9]{3})$/, (req, res, body, q, id) => service.getBook(db, t(), id), true],
         ["POST", /^\/books$/, (req, res, body) => service.createBook(db, t(), body), true],

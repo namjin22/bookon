@@ -46,6 +46,22 @@ test("공개: 현황과 도서 목록 (샘플 02+04+05 + 온라인 추가 학생
     assert.equal((await get("/books/recent")).data.length, 5);
 });
 
+test("공개: 분야(KDC)별 집계와 분야 필터", async () => {
+    const { data: cats } = await get("/categories");
+    assert.equal(cats.reduce((n, c) => n + c.titles, 0), 231);
+    assert.equal(cats.reduce((n, c) => n + c.avail, 0), 321);
+    const lit = cats.find((c) => c.cls === "8");
+    const { data: books } = await get("/books?cls=8");
+    assert.equal(books.cls, "8");
+    assert.equal(books.pager.totalCount, lit.titles);
+    assert.ok(books.items.every((b) => b.bookId.startsWith("8")));
+    assert.equal((await get("/books?cls=8&keyword=" + encodeURIComponent("헤세"))).data.pager.totalCount, 3);
+    assert.equal((await get("/books?cls=0&keyword=" + encodeURIComponent("헤세"))).data.pager.totalCount, 0);
+    const ignored = (await get("/books?cls=88")).data;
+    assert.equal(ignored.cls, "");
+    assert.equal(ignored.pager.totalCount, 231);
+});
+
 test("공개 사용자는 학생·대출을 보거나 바꿀 수 없다", async () => {
     for (const path of ["/students", "/loans", "/loans/options", "/loans/recent", "/books/813-001"]) {
         assert.equal((await get(path)).status, 401, path);

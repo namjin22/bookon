@@ -19,16 +19,25 @@ export async function summary(db, today) {
 // ---------- 도서 ----------
 const BOOK_COLUMNS = `book_id AS "bookId", title, author, publisher, total_qty::int AS "totalQty", avail_qty::int AS "availQty", ${day("reg_date", "regDate")}`;
 const BOOK_SEARCH = `use_yn = 'Y' AND ($1::text = '' OR strpos(lower(title), lower($1::text)) > 0
-                     OR strpos(lower(author), lower($1::text)) > 0 OR strpos(book_id, $1::text) > 0)`;
+                     OR strpos(lower(author), lower($1::text)) > 0 OR strpos(book_id, $1::text) > 0)
+                     AND ($2::text = '' OR left(book_id, 1) = $2::text)`;
+// 온라인 버전에만 있는 분야(KDC 주류) 필터: 0~9 한 자리, 그 밖의 값은 무시한다
+const kdcClass = (value) => (/^[0-9]$/.test(String(value ?? "")) ? String(value) : "");
 
 // BookDAO.search: 도서명·저자(대소문자 무시) 또는 도서 코드 일부. 등록일 최신순, 같으면 도서 코드 역순
 export async function listBooks(db, today, input) {
-    const k = keyword(input.keyword);
-    const [{ n }] = await db.query(`SELECT COUNT(*)::int AS n FROM tbl_book WHERE ${BOOK_SEARCH}`, [k]);
+    const k = keyword(input.keyword), cls = kdcClass(input.cls);
+    const [{ n }] = await db.query(`SELECT COUNT(*)::int AS n FROM tbl_book WHERE ${BOOK_SEARCH}`, [k, cls]);
     const pager = pageOf(n, input.page);
     const items = await db.query(`SELECT ${BOOK_COLUMNS} FROM tbl_book WHERE ${BOOK_SEARCH}
-                                  ORDER BY reg_date DESC, book_id DESC LIMIT $2 OFFSET $3`, [k, PAGE_SIZE, pager.offset]);
-    return { keyword: k, items, pager };
+                                  ORDER BY reg_date DESC, book_id DESC LIMIT $3 OFFSET $4`, [k, cls, PAGE_SIZE, pager.offset]);
+    return { keyword: k, cls, items, pager };
+}
+
+// 분야(KDC 주류)별 도서 종수와 대출 가능 권수. 도서가 없는 분야는 빠진다.
+export async function categories(db) {
+    return db.query(`SELECT left(book_id, 1) AS cls, COUNT(*)::int AS titles, SUM(avail_qty)::int AS avail
+                     FROM tbl_book WHERE use_yn = 'Y' GROUP BY left(book_id, 1) ORDER BY cls`);
 }
 
 export async function recentBooks(db) {
