@@ -1,6 +1,6 @@
 // Postgres 연결, 테이블 만들기, 샘플 데이터 넣기.
 // 테이블과 제약은 sql/01_create_tables.sql(Oracle)을 Postgres 문법으로 옮긴 것이다.
-import sample from "./sample-data.js";
+import sample, { version as SAMPLE_VERSION } from "./sample-data.js";
 import { addDays } from "./rules.js";
 
 // 서비스 코드는 이 모양의 객체만 쓴다: query(sql, params) → rows, tx(async t => …), t.rows / t.exec
@@ -101,15 +101,16 @@ CREATE INDEX IF NOT EXISTS ix_login_fail ON tbl_login_fail (client_ip, fail_at);
 
 const SETUP_LOCK = 7340211; // 여러 함수 인스턴스가 동시에 처음 뜰 때 한 번만 만들도록
 
-// 테이블이 없으면 만들고, 한 번도 샘플을 넣은 적이 없으면 넣는다. 인스턴스마다 한 번만 돈다.
+// 테이블이 없으면 만들고, 샘플을 넣은 적이 없거나 sample-data.js의 version이 바뀌었으면 샘플로 (다시) 채운다.
+// 인스턴스마다 한 번만 돈다.
 const prepared = new WeakMap();
 export function ensureReady(db, today) {
     if (!prepared.has(db)) {
         const job = db.tx(async (t) => {
             await t.rows("SELECT pg_advisory_xact_lock($1)", [SETUP_LOCK]);
             await t.exec(SCHEMA);
-            const seeded = await t.rows("SELECT meta_value FROM tbl_meta WHERE meta_key = 'seeded_at'");
-            if (seeded.length === 0) await seed(t, today);
+            const seeded = await t.rows("SELECT meta_value FROM tbl_meta WHERE meta_key = 'sample_version'");
+            if (seeded.length === 0 || seeded[0].meta_value !== SAMPLE_VERSION) await seed(t, today);
         });
         prepared.set(db, job);
         job.catch(() => prepared.delete(db)); // 실패하면 다음 요청에서 다시 시도
@@ -129,15 +130,18 @@ export async function seed(t, today) {
     await insertMany(t, "tbl_student (student_id, card_no, student_name, phone, use_yn, reg_date, penalty_end_date)", students);
     await insertMany(t, "tbl_book (book_id, title, author, publisher, total_qty, avail_qty, use_yn, reg_date)",
         sample.books.map((b) => [b.bookId, b.title, b.author, b.publisher, b.totalQty, b.availQty, b.useYn, d(b.reg)]));
-    const idByName = new Map(students.map((s) => [s[2], s[0]]));
+    const idByName = new Map();
+    for (const s of students) if (!idByName.has(s[2])) idByName.set(s[2], s[0]); // 이름이 겹치면 먼저 등록된 학생
     await insertMany(t, "tbl_loan (loan_id, student_id, book_id, loan_date, due_date, return_yn, return_date)",
         sample.loans.map((l, i) => [i + 1, idByName.get(l.student), l.bookId, d(l.loan), d(l.due), l.ret == null ? "N" : "Y", l.ret == null ? null : d(l.ret)]));
 
     // 다음 번호: 화면에서 새로 등록하면 이어서 받는다
     await t.rows("SELECT setval('seq_student', $1)", [students.length]);
     await t.rows("SELECT setval('seq_loan', $1)", [sample.loans.length]);
-    await t.rows(`INSERT INTO tbl_meta (meta_key, meta_value) VALUES ('seeded_at', $1)
-                  ON CONFLICT (meta_key) DO UPDATE SET meta_value = EXCLUDED.meta_value`, [today]);
+    for (const [key, value] of [["seeded_at", today], ["sample_version", SAMPLE_VERSION]]) {
+        await t.rows(`INSERT INTO tbl_meta (meta_key, meta_value) VALUES ($1, $2)
+                      ON CONFLICT (meta_key) DO UPDATE SET meta_value = EXCLUDED.meta_value`, [key, value]);
+    }
 }
 
 async function insertMany(t, target, rows) {

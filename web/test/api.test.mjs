@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHandler } from "../server/app.js";
 import { pgliteDatabase } from "./pglite.mjs";
+import { ensureReady } from "../server/db.js";
+import { version as SAMPLE_VERSION } from "../server/sample-data.js";
 
 const TODAY = "2026-12-14";
 let server, base, db, cookie = "";
@@ -29,18 +31,18 @@ async function call(method, path, body, headers = {}) {
 }
 const get = (path) => call("GET", path);
 
-test("공개: 현황과 도서 목록 (샘플 02+04+05)", async () => {
+test("공개: 현황과 도서 목록 (샘플 02+04+05 + 온라인 추가 학생 100·도서 100)", async () => {
     const { data: s } = await get("/summary");
-    assert.deepEqual(s, { totalQty: 204, availQty: 197, loaned: 7, overdue: 2 });
+    assert.deepEqual(s, { totalQty: 328, availQty: 321, loaned: 7, overdue: 2 });
     const { data: books } = await get("/books");
-    assert.equal(books.pager.totalCount, 131); // 132종 중 1종은 삭제(USE_YN N)
+    assert.equal(books.pager.totalCount, 231); // 232종 중 1종은 삭제(USE_YN N)
     assert.equal(books.items.length, 15);
-    assert.equal(books.pager.totalPages, 9);
-    assert.equal((await get("/books?page=9")).data.items.length, 11);
+    assert.equal(books.pager.totalPages, 16);
+    assert.equal((await get("/books?page=16")).data.items.length, 6);
     assert.equal((await get("/books?page=abc")).data.pager.page, 1);
-    assert.equal((await get("/books?page=99")).data.pager.page, 9);
-    assert.equal((await get("/books?keyword=" + encodeURIComponent("헤세"))).data.pager.totalCount, 2);
-    assert.equal((await get("/books?keyword=853")).data.pager.totalCount, 6);
+    assert.equal((await get("/books?page=99")).data.pager.page, 16);
+    assert.equal((await get("/books?keyword=" + encodeURIComponent("헤세"))).data.pager.totalCount, 3);
+    assert.equal((await get("/books?keyword=853")).data.pager.totalCount, 9);
     assert.equal((await get("/books/recent")).data.length, 5);
 });
 
@@ -74,9 +76,16 @@ test("관리자 로그인 후 학생: 팀원 4명, 대출 번호, 검색", async
     assert.equal((await get("/session")).data.admin, true);
 
     const { data } = await get("/students");
-    assert.equal(data.pager.totalCount, 32); // 34명 중 이용 중지 2명
-    assert.deepEqual(data.items.slice(0, 4).map((s) => [s.cardNo, s.studentName, s.phone]), [
-        ["2026-0034", "박시온", null], ["2026-0033", "임규범", null], ["2026-0032", "양은준", null], ["2026-0031", "이남진", null]]);
+    assert.equal(data.pager.totalCount, 132); // 134명 중 이용 중지 2명
+    assert.equal(data.items[0].cardNo, "2026-0134"); // 어제 일괄 등록한 100명이 맨 위
+    assert.equal(data.pager.totalPages, 9);
+    const team = [];
+    for (const name of ["이남진", "양은준", "임규범", "박시온"]) {
+        const found = (await get("/students?keyword=" + encodeURIComponent(name))).data.items;
+        assert.equal(found.length, 1, name);
+        team.push([found[0].cardNo, found[0].phone]);
+    }
+    assert.deepEqual(team, [["2026-0031", null], ["2026-0032", null], ["2026-0033", null], ["2026-0034", null]]);
     assert.equal((await get("/students?keyword=0003")).data.items[0].studentName, "김민준");
     assert.equal((await get("/students?keyword=" + encodeURIComponent("김민준"))).data.pager.totalCount, 1);
 });
@@ -88,7 +97,7 @@ test("학생 등록·검증·수정", async () => {
     assert.match(bad.data.errors.phone, /형식/);
     const ok = await call("POST", "/students", { studentName: "양테스트", phone: "010-1234-5678" });
     assert.equal(ok.status, 200);
-    assert.equal(ok.data.cardNo, "2026-0035");
+    assert.equal(ok.data.cardNo, "2026-0135");
     const id = ok.data.studentId;
     assert.equal((await call("PUT", "/students/" + id, { studentName: "양테스트2", phone: "" })).status, 200);
     const saved = (await get("/students/" + id)).data;
@@ -150,8 +159,8 @@ test("도서 등록·수정·삭제 규칙", async () => {
     assert.equal(bad.data.errors.title, "도서명을 입력하세요.");
     assert.equal(bad.data.errors.author, "저자는 100자 이하로 입력하세요.");
     const ok = await call("POST", "/books", { kdc: "813", title: "<b>새 책</b>", author: "테스트", publisher: "", totalQty: "2" });
-    assert.equal(ok.data.bookId, "813-043");
-    const saved = (await get("/books/813-043")).data;
+    assert.equal(ok.data.bookId, "813-068");
+    const saved = (await get("/books/813-068")).data;
     assert.equal(saved.title, "<b>새 책</b>");
     assert.equal(saved.publisher, null);
     // 대출 중인 권수보다 적게 줄일 수 없다 (813-004: 3권 중 1권 대출 중)
@@ -159,10 +168,10 @@ test("도서 등록·수정·삭제 규칙", async () => {
     const loanedBook = (await get("/books?keyword=813-002")).data.items[0];
     assert.equal((await call("DELETE", "/books/813-002", {})).data.error, "도서가 없거나 대출 중인 도서라 삭제할 수 없습니다.");
     assert.ok(loanedBook.availQty < loanedBook.totalQty);
-    assert.equal((await call("DELETE", "/books/813-043", {})).status, 200);
-    assert.equal((await get("/books/813-043")).status, 404);
+    assert.equal((await call("DELETE", "/books/813-068", {})).status, 200);
+    assert.equal((await get("/books/813-068")).status, 404);
     // 삭제한 번호는 다시 쓰지 않는다
-    assert.equal((await call("POST", "/books", { kdc: "813", title: "다음 책", author: "테스트", totalQty: "1" })).data.bookId, "813-044");
+    assert.equal((await call("POST", "/books", { kdc: "813", title: "다음 책", author: "테스트", totalQty: "1" })).data.bookId, "813-069");
 });
 
 test("미반납 학생 삭제 거부, 초기화, 로그아웃", async () => {
@@ -170,11 +179,26 @@ test("미반납 학생 삭제 거부, 초기화, 로그아웃", async () => {
     assert.equal((await call("DELETE", "/students/" + suah.studentId, {})).status, 409);
     const reset = await call("POST", "/reset", {});
     assert.equal(reset.data.message, "샘플 데이터로 초기화했습니다.");
-    assert.deepEqual((await get("/summary")).data, { totalQty: 204, availQty: 197, loaned: 7, overdue: 2 });
-    assert.equal((await call("POST", "/students", { studentName: "초기화 뒤" })).data.cardNo, "2026-0035");
+    assert.deepEqual((await get("/summary")).data, { totalQty: 328, availQty: 321, loaned: 7, overdue: 2 });
+    assert.equal((await call("POST", "/students", { studentName: "초기화 뒤" })).data.cardNo, "2026-0135");
     await call("POST", "/logout", {});
     assert.equal(cookie, "");
     assert.equal((await get("/students")).status, 401);
+});
+
+test("샘플 version이 바뀌면 한 번 다시 채운다", async () => {
+    await db.query("DELETE FROM tbl_loan WHERE loan_id > 11");
+    await db.query("DELETE FROM tbl_student WHERE student_id > 134");
+    assert.equal((await db.query("SELECT meta_value FROM tbl_meta WHERE meta_key = 'sample_version'"))[0].meta_value, SAMPLE_VERSION);
+    await db.query("UPDATE tbl_meta SET meta_value = 'old' WHERE meta_key = 'sample_version'");
+    await db.query("UPDATE tbl_book SET title = '바뀐 제목' WHERE book_id = '813-001'");
+    await ensureReady({ query: db.query, tx: db.tx }, TODAY); // 새 인스턴스처럼
+    assert.equal((await db.query("SELECT title FROM tbl_book WHERE book_id = '813-001'"))[0].title, "소년이 온다");
+    assert.equal((await db.query("SELECT meta_value FROM tbl_meta WHERE meta_key = 'sample_version'"))[0].meta_value, SAMPLE_VERSION);
+    // 같은 version이면 다시 채우지 않는다
+    await db.query("UPDATE tbl_book SET title = '그대로' WHERE book_id = '813-001'");
+    await ensureReady({ query: db.query, tx: db.tx }, TODAY);
+    assert.equal((await db.query("SELECT title FROM tbl_book WHERE book_id = '813-001'"))[0].title, "그대로");
 });
 
 test("없는 주소, 허용되지 않는 메서드, 잘못된 JSON", async () => {
