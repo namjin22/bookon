@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book On</title>
+<meta name="description" content="Book On 도서관: 대출 현황과 도서 찾기">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<!-- css/style.css, js/app.js, img/ 는 빌드할 때 src/main/webapp 에서 그대로 복사한다 (web/build.mjs) -->
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/web.css">
+<script src="/js/app.js" defer></script>
+<script src="/client.js" defer></script>
+</head>
+<body data-mode="public">
+<a class="skip-link" href="#app">본문으로 건너뛰기</a>
+<header class="header"><div class="header-inner">
+<a class="brand" href="#/main" aria-label="Book On 홈"><span class="brand-mark" aria-hidden="true">Book<span class="on"><span class="brand-switch"></span>n</span></span><span class="brand-sub" aria-hidden="true">도서 대출 관리</span></a>
+<nav class="nav" aria-label="주 메뉴">
+<a class="nav-link" data-menu="main" href="#/main">홈</a>
+<a class="nav-link" data-menu="book" href="#/books">도서</a>
+</nav>
+</div></header>
+<main class="container" id="app" tabindex="-1"><noscript><p class="message message-error">JavaScript를 켜야 볼 수 있습니다.</p></noscript></main>
+<footer class="footer"><div class="footer-inner">
+<span>Book On · 도서 대출 관리</span>
+<a class="footer-link" href="/admin/">관리자</a>
+</div></footer>
+</body>
+</html>

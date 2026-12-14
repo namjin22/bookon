@@ -1,0 +1,20 @@
+{
+  "name": "bookon-web",
+  "private": true,
+  "description": "Book On 온라인 버전 (Vercel 함수 + Postgres). 과제 제출용 JSP·Oracle 버전은 src/main.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node web/build.mjs",
+    "dev": "node web/dev-server.mjs",
+    "test": "node --test web/test/"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

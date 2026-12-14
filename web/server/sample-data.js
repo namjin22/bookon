@@ -1,6 +1,6 @@
-/* 데모 샘플 데이터: sql/02_sample_data.sql + 04_more_sample_data.sql + 05_team_students.sql 과 같은 내용.
- * 날짜는 오늘 기준 며칠 전·후(reg, loan, due, ret, penalty)로 적는다. 학생은 이 순서대로 STUDENT_ID 1, 2, 3 … 을 받는다. */
-window.BOOKON_SAMPLE = {"students":[
+// 샘플 데이터: sql/02_sample_data.sql + 04_more_sample_data.sql + 05_team_students.sql 과 같은 내용.
+// 날짜는 오늘 기준 며칠 전·후(reg, loan, due, ret, penalty)로 적는다. 학생은 이 순서대로 STUDENT_ID 1, 2, 3 … 을 받는다.
+export default {"students":[
 {"name":"정도윤","phone":"010-4821-1012","useYn":"Y","reg":-70,"penalty":null},
 {"name":"강하은","phone":"010-3390-2227","useYn":"Y","reg":-70,"penalty":null},
 {"name":"김민준","phone":"010-5521-2101","useYn":"Y","reg":-60,"penalty":null},

@@ -7,7 +7,7 @@ build/
 bin/
 target/
 *.class
-web-demo/dist/
+web/dist/
 *.log
 .metadata/
 .recommenders/
@@ -23,3 +23,7 @@ desktop.ini
 
 # 참고: .project / .classpath / .settings 는 Eclipse 프로젝트 설정이라 커밋한다.
 # 참고: WEB-INF/lib 의 jar(ojdbc, JSTL)도 커밋한다.
+
+# Node (web/)
+node_modules/
+web/.pglite/
