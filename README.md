@@ -61,7 +61,8 @@ vercel.json           Vercel 빌드·배포 설정
 
 ## 온라인 버전 (Vercel)
 
-- 공개 화면: **https://bookon-gamma.vercel.app/** — 도서관 현황과 도서 찾기 (읽기 전용)
+- 프로젝트 소개: **https://bookon-gamma.vercel.app/**
+- 도서관(공개): **https://bookon-gamma.vercel.app/library/** — 현황과 도서 찾기 (읽기 전용)
 - 관리자: **https://bookon-gamma.vercel.app/admin/** — 로그인 후 도서·학생·대출 관리
 
 Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 Vercel 함수(Node)와 Postgres(Neon)로 옮긴 온라인 버전을 따로 올린다. 입력한 데이터는 서버 DB에 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.

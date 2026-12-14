@@ -3,30 +3,32 @@
 과제 제출물(JSP·Servlet·Oracle)은 Tomcat과 Oracle이 있어야 돌아가서 Vercel에 그대로 올릴 수 없다.
 그래서 **같은 화면과 같은 규칙을 Vercel 함수(Node)와 Postgres로 옮긴 온라인 버전**을 따로 둔다. 입력한 데이터는 서버 DB에 저장되어 누가 어디서 열어도 같다.
 
-- 주소: https://bookon-gamma.vercel.app/ (공개 화면), https://bookon-gamma.vercel.app/admin/ (관리자)
+- 주소: https://bookon-gamma.vercel.app/ (프로젝트 소개), `/library/` (도서관, 공개), `/admin/` (관리자)
 - 과제 제출물은 여전히 `src/main`(JSP·Servlet·Oracle)이다. 이 폴더는 그 화면 파일(CSS·JS·이미지)을 빌드할 때 복사해서 쓴다.
 
 ## 화면
 
 | 주소 | 누가 | 할 수 있는 일 |
 |---|---|---|
-| `/` | 누구나 | 도서관 현황(보유·대출 가능·대출 중·연체 권수), 새로 들어온 도서, 도서 검색(도서명·저자·도서 코드). 읽기 전용이고 학생 이름·대출 번호 같은 개인정보는 보이지 않는다. |
+| `/` | 누구나 | 프로젝트 소개: 하는 일, 대출 확인 순서, 두 버전(과제·온라인), ERD, 팀. 현황 숫자는 DB에서 바로 읽는다. |
+| `/library/` | 누구나 | 도서관 현황(보유·대출 가능·대출 중·연체 권수), 새로 들어온 도서, 도서 검색(도서명·저자·도서 코드). 읽기 전용이고 학생 이름·대출 번호 같은 개인정보는 보이지 않는다. |
 | `/admin/` | 관리자 | 비밀번호로 로그인한 뒤 과제 버전과 같은 홈·도서·학생·대출 화면. 등록·수정·삭제·대출·반납, 샘플 데이터로 초기화. |
 
 ## 구조
 
 | 파일 | 역할 |
 |---|---|
-| `index.html`, `admin/index.html` | 공개 화면, 관리자 화면 껍데기 (`<body data-mode>`로 구분) |
+| `index.html`, `intro.js` | 소개 페이지 (정적 HTML, 현황 숫자만 API로 채움) |
+| `library/index.html`, `admin/index.html` | 도서관(공개) 화면, 관리자 화면 껍데기 (`<body data-mode>`로 구분) |
 | `client.js` | 해시 라우팅(`#/books` …), API 호출, 화면 그리기. 마크업·문구는 JSP와 같다 |
-| `web.css` | 온라인 버전에만 있는 요소(로그인, 로그아웃 버튼, 로딩 표시) |
+| `web.css` | 온라인 버전에만 있는 요소(소개 페이지, 로그인, 로그아웃 버튼, 로딩 표시) |
 | `server/service.js` | 업무 규칙과 SQL. `BookDAO`·`StudentDAO`·`LoanDAO`와 각 Servlet의 검증을 Postgres로 옮겼다 |
 | `server/app.js` | `/api/*` 라우팅, 관리자 로그인(세션 쿠키), 오류 응답 |
 | `server/db.js` | Postgres 연결, 테이블 만들기(`sql/01`과 같은 제약), 샘플 데이터 넣기 |
 | `server/sample-data.js` | 샘플: `sql/02` + `04` + `05`와 같은 내용 (도서 132, 학생 34, 대출 11) |
 | `server/rules.js` | 공통 규칙 값(최대 3권, 15건씩, 한국 날짜, 조사 처리) |
 | `../api/index.js` | Vercel 함수 입구. 환경 변수를 읽어 `server/app.js`에 넘긴다 |
-| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을 그대로 복사한다 |
+| `build.mjs` | `dist/`를 만든다. `css/style.css`, `js/app.js`, `img/`는 `src/main/webapp` 원본을, ERD는 `docs/erd.png`를 그대로 복사한다 |
 | `dev-server.mjs` | 로컬 실행 (`npm run dev`) |
 | `test/api.test.mjs` | API 전체 테스트 (`npm test`, 내장 Postgres로 돈다) |
 
@@ -70,7 +72,7 @@ Node 20 이상이 필요하다.
 
 ```
 npm install
-npm run dev      # http://localhost:8098/  관리자 /admin/ (로컬 비밀번호 bookon-local)
+npm run dev      # http://localhost:8098/  도서관 /library/  관리자 /admin/ (로컬 비밀번호 bookon-local)
 npm test         # API 테스트
 ```
 
