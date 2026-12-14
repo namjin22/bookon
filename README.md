@@ -55,7 +55,7 @@ src/main/webapp/      JSP, css, js, WEB-INF/lib (2번)
 docs/                 계약, HITL 기록, 발표·제출 자료 (팀장)
 web/                  온라인 버전 화면과 서버 코드 (Vercel + Postgres, 화면 CSS·JS·이미지는 src/main/webapp 원본을 빌드 때 복사)
 api/                  Vercel 함수 입구 (web/server 를 부른다)
-package.json          온라인 버전 Node 의존성 (pg)
+package.json          온라인 버전 Node 의존성 (pg, 글꼴 pretendard)
 vercel.json           Vercel 빌드·배포 설정
 ```
 
@@ -66,4 +66,11 @@ vercel.json           Vercel 빌드·배포 설정
 - 관리자: **https://bookon-gamma.vercel.app/admin/** — 로그인 후 도서·학생·대출 관리
 
 Vercel은 Tomcat·Oracle을 실행할 수 없어서, 같은 화면과 규칙을 Vercel 함수(Node)와 Postgres(Neon)로 옮긴 온라인 버전을 따로 올린다. 입력한 데이터는 서버 DB에 저장된다. 과제 제출물은 JSP·Servlet·Oracle 버전이다.
+온라인 버전에만 있는 것: 관리자 로그인, 분야별 둘러보기·분야 필터, 새 디자인(글꼴·분야 색), 추가 샘플(학생 100명·도서 100종).
+
+시연 전에 할 일:
+- 관리자 화면 맨 아래 **샘플 데이터로 초기화**를 누른다. 샘플 날짜가 오늘 기준으로 다시 들어가 연체 일수가 맞고, 연습으로 입력한 내용도 정리된다.
+- 시연 몇 분 전에 사이트를 한 번 연다. 무료 DB가 쉬고 있으면 첫 요청이 1~2초 늦다.
+- 관리자 비밀번호는 발표 화면·캡처에 나오지 않게 한다. 바꾸려면 Vercel → Settings → Environment Variables에서 `ADMIN_PASSWORD`를 고치고 Redeploy 한다 (기존 로그인은 모두 끊긴다).
+
 구조, 처음 설정(DB 연결, 관리자 비밀번호), 로컬 실행은 [web/README.md](web/README.md).
