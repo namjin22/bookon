@@ -1,4 +1,0 @@
-/* 데모에만 쓰는 스타일. 공통 스타일은 css/style.css (src/main/webapp 원본) */
-.demo-bar{background:#fff7e0;border-bottom:1px solid #f0dfae;color:#7a5a08;font-size:13px}
-.demo-bar-inner{width:min(1120px,calc(100% - 40px));margin:auto;padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:760px){.demo-bar-inner{width:calc(100% - 28px)}}
